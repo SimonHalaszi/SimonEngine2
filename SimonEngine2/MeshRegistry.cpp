@@ -803,23 +803,23 @@ namespace {
 	}
 
 	std::string makePlaneKey(int subdivisions) {
-		return "SE2_MR_PLANE_" + std::to_string(subdivisions);
+		return "PLANE_" + std::to_string(subdivisions);
 	}
 
 	std::string makeConeKey(int slices) {
-		return "SE2_MR_CONE_" + std::to_string(slices);
+		return "CONE_" + std::to_string(slices);
 	}
 
 	std::string makeCylinderKey(int slices) {
-		return "SE2_MR_CYLINDER_" + std::to_string(slices);
+		return "CYLINDER_" + std::to_string(slices);
 	}
 
 	std::string makeEllipsoidKey(int slices, int stacks) {
-		return "SE2_MR_ELLIPSOID_" + std::to_string(slices) + "_" + std::to_string(stacks);
+		return "ELLIPSOID_" + std::to_string(slices) + "_" + std::to_string(stacks);
 	}
 
 	std::string makeObjKey(const std::string& filepath) {
-		return "SE2_MR_OBJ_" + filepath;
+		return "OBJ_" + filepath;
 	}
 
 	using MeshMap = std::unordered_map<std::string, EngineUtil::Mesh>;
@@ -847,6 +847,8 @@ namespace {
 		}
 
 		auto inserted = registry.emplace(key, build());
+
+		std::cout << "MeshRegistry : Created CPU mesh: " << key << std::endl;
 		return &inserted.first->second;
 	}
 }
@@ -854,11 +856,11 @@ namespace {
 // CPU primitive creation
 
 const EngineUtil::Mesh* MeshRegistry::createEdge() {
-	return createMesh(registry_, "SE2_MR_EDGE", [] { return buildEdge(); });
+	return createMesh(registry_, "EDGE", [] { return buildEdge(); });
 }
 
 const EngineUtil::Mesh* MeshRegistry::createRectangularPrism() {
-	return createMesh(registry_, "SE2_MR_RPRISM", [] { return buildRectangularPrism(); });
+	return createMesh(registry_, "RPRISM", [] { return buildRectangularPrism(); });
 }
 
 const EngineUtil::Mesh* MeshRegistry::createPlane(int subdivisions) {
@@ -885,11 +887,11 @@ const EngineUtil::Mesh* MeshRegistry::createEllipsoid(int slices, int stacks) {
 // CPU primitive lookup
 
 const EngineUtil::Mesh* MeshRegistry::getEdge() const {
-	return getMesh(registry_, "SE2_MR_EDGE");
+	return getMesh(registry_, "EDGE");
 }
 
 const EngineUtil::Mesh* MeshRegistry::getRectangularPrism() const {
-	return getMesh(registry_, "SE2_MR_RPRISM");
+	return getMesh(registry_, "RPRISM");
 }
 
 const EngineUtil::Mesh* MeshRegistry::getPlane(int subdivisions) const {
@@ -911,12 +913,12 @@ const EngineUtil::Mesh* MeshRegistry::getEllipsoid(int slices, int stacks) const
 // CPU primitive lazy creation
 
 const EngineUtil::Mesh* MeshRegistry::getOrCreateEdge() {
-	const EngineUtil::Mesh* mesh = findMesh(registry_, "SE2_MR_EDGE");
+	const EngineUtil::Mesh* mesh = findMesh(registry_, "EDGE");
 	return mesh ? mesh : createEdge();
 }
 
 const EngineUtil::Mesh* MeshRegistry::getOrCreateRectangularPrism() {
-	const EngineUtil::Mesh* mesh = findMesh(registry_, "SE2_MR_RPRISM");
+	const EngineUtil::Mesh* mesh = findMesh(registry_, "RPRISM");
 	return mesh ? mesh : createRectangularPrism();
 }
 
@@ -1010,12 +1012,12 @@ const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUMesh(const std::string&
 
 const EngineRender::GPUMesh* MeshRegistry::createGPUEdge() {
 	const EngineUtil::Mesh* mesh = getEdge();
-	return mesh ? createGPUMesh("SE2_MR_EDGE", *mesh) : nullptr;
+	return mesh ? createGPUMesh("EDGE", *mesh) : nullptr;
 }
 
 const EngineRender::GPUMesh* MeshRegistry::createGPURectangularPrism() {
 	const EngineUtil::Mesh* mesh = getRectangularPrism();
-	return mesh ? createGPUMesh("SE2_MR_RPRISM", *mesh) : nullptr;
+	return mesh ? createGPUMesh("RPRISM", *mesh) : nullptr;
 }
 
 const EngineRender::GPUMesh* MeshRegistry::createGPUPlane(int subdivisions) {
@@ -1046,11 +1048,11 @@ const EngineRender::GPUMesh* MeshRegistry::createGPUEllipsoid(int slices, int st
 // GPU primitive lookup
 
 const EngineRender::GPUMesh* MeshRegistry::getGPUEdge() const {
-	return getGPUMesh("SE2_MR_EDGE");
+	return getGPUMesh("EDGE");
 }
 
 const EngineRender::GPUMesh* MeshRegistry::getGPURectangularPrism() const {
-	return getGPUMesh("SE2_MR_RPRISM");
+	return getGPUMesh("RPRISM");
 }
 
 const EngineRender::GPUMesh* MeshRegistry::getGPUPlane(int subdivisions) const {
@@ -1073,12 +1075,12 @@ const EngineRender::GPUMesh* MeshRegistry::getGPUEllipsoid(int slices, int stack
 
 const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUEdge() {
 	const EngineUtil::Mesh* mesh = getOrCreateEdge();
-	return mesh ? getOrCreateGPUMesh("SE2_MR_EDGE", *mesh) : nullptr;
+	return mesh ? getOrCreateGPUMesh("EDGE", *mesh) : nullptr;
 }
 
 const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPURectangularPrism() {
 	const EngineUtil::Mesh* mesh = getOrCreateRectangularPrism();
-	return mesh ? getOrCreateGPUMesh("SE2_MR_RPRISM", *mesh) : nullptr;
+	return mesh ? getOrCreateGPUMesh("RPRISM", *mesh) : nullptr;
 }
 
 const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUPlane(int subdivisions) {

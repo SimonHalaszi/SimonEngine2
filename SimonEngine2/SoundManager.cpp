@@ -247,7 +247,10 @@ void SoundManager::unloadSound(const std::string& key) {
 }
 
 bool SoundManager::setMusicTrack(const std::string& key) {
-	if (!loadSound(key)) {
+	auto it = soundBuffers_.find(key);
+	if (it == soundBuffers_.end()) {
+		std::cerr << "SoundManager::setMusicTrack : No sound registered with key "
+			<< key << std::endl;
 		return false;
 	}
 
@@ -268,7 +271,7 @@ bool SoundManager::setMusicTrack(const std::string& key) {
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(key);
+	ALuint buffer = it->second;
 	alSourcei(source, AL_BUFFER, static_cast<ALint>(buffer));
 	alSourcei(source, AL_LOOPING, AL_TRUE);
 	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
@@ -348,7 +351,14 @@ void SoundManager::setMusicVolume(float volume) {
 }
 
 bool SoundManager::playSoundGlobal(const std::string& key) {
-	if (!loadSound(key) || !reclaimStoppedSources()) {
+	auto it = soundBuffers_.find(key);
+	if (it == soundBuffers_.end()) {
+		std::cerr << "SoundManager::playSoundGlobal : No sound registered with key "
+			<< key << std::endl;
+		return false;
+	}
+
+	if (!reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -377,7 +387,7 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 		throw;
 	}
 
-	ALuint buffer = soundBuffers_.at(key);
+	ALuint buffer = it->second;
 	alSourcei(source, AL_BUFFER, static_cast<ALint>(buffer));
 	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
 	alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
@@ -408,11 +418,15 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 	return true;
 }
 
-bool SoundManager::playSoundAt(
-	const std::string& key,
-	const EngineMath::Vector3& position
-) {
-	if (!loadSound(key) || !reclaimStoppedSources()) {
+bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3& position) {
+	auto it = soundBuffers_.find(key);
+	if (it == soundBuffers_.end()) {
+		std::cerr << "SoundManager::playSoundAt : No sound registered with key "
+			<< key << std::endl;
+		return false;
+	}
+
+	if (!reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -423,7 +437,7 @@ bool SoundManager::playSoundAt(
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(key);
+	ALuint buffer = it->second;
 	ALint channels = 0;
 	alGetBufferi(buffer, AL_CHANNELS, &channels);
 
@@ -490,11 +504,15 @@ bool SoundManager::playSoundAt(
 	return true;
 }
 
-bool SoundManager::playStereoSoundAt(
-	const std::string& key,
-	const EngineMath::Vector3& position
-) {
-	if (!loadSound(key) || !reclaimStoppedSources()) {
+bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::Vector3& position) {
+	auto it = soundBuffers_.find(key);
+	if (it == soundBuffers_.end()) {
+		std::cerr << "SoundManager::playStereoSoundAt : No sound registered with key "
+			<< key << std::endl;
+		return false;
+	}
+
+	if (!reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -505,7 +523,7 @@ bool SoundManager::playStereoSoundAt(
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(key);
+	ALuint buffer = it->second;
 	ALint channels = 0;
 	alGetBufferi(buffer, AL_CHANNELS, &channels);
 

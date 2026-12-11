@@ -11,6 +11,7 @@
 #include "Renderer.hpp"
 
 #include "InputManager.hpp"
+#include "SoundManager.hpp"
 
 #include "MaterialRegistry.hpp"
 #include "TextureRegistry.hpp"
@@ -355,6 +356,9 @@ void RobotScene::init() {
     //));
 
     addRootObject(std::make_unique<ArcballCamera>(EngineMath::Vector3(0.0f, 0.0f, 0.0f), 10.0f));
+
+    SoundManager::getInstance().loadSound("../Assets/Sounds/test.wav");
+    SoundManager::getInstance().setMusicTrack("../Assets/Sounds/test.wav");
 
     std::cout << "\n"
     << "Asset Credits:\n"

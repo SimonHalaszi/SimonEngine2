@@ -8,8 +8,6 @@ int main(int argc, char** argv) {
 
 	Engine::getInstance().init();
 
-	SoundManager::getInstance().setMusicTrack("../Assets/Sounds/test.wav");
-
 	glutMainLoop();
 
 	return 0;
