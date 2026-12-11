@@ -4,6 +4,8 @@
 #include <memory>
 #include <stdexcept>
 #include <vector>
+#include <string>
+#include <unordered_map>
 
 #include "EngineUtil.hpp"
 
@@ -50,8 +52,22 @@ class Scene {
 		bool isUpdating() const { return isUpdating_; }
 		bool isPauseFlagged() const { return pauseFlag_; }
 
-		Camera& getCamera() { return camera_; }
-		const Camera& getCamera() const { return camera_; }
+		Camera& registerCamera(const std::string& key, const Camera& camera = {});
+		Camera& getCamera(const std::string& key = "main");
+		const Camera& getCamera(const std::string& key = "main") const;
+		Camera& getOrRegisterCamera(const std::string& key, const Camera& camera = {});
+
+		struct RenderView {
+			std::string cameraKey_;
+			float x_ = 0.0f;
+			float y_ = 0.0f;
+			float width_ = 1.0f;
+			float height_ = 1.0f;
+		};
+
+		void addRenderView(const std::string& cameraKey, float x, float y, float width, float height);
+		void clearRenderViews() { renderViews_.clear(); }
+		const std::vector<RenderView>& getRenderViews() const { return renderViews_; }
 
 		void addLight(Light* light);
 		void removeLight(Light* light);
@@ -75,7 +91,8 @@ class Scene {
 		virtual void draw() const {} // Scene specific drawing (Stuff not attached to GameObjects)
 		virtual void update() {} // Scene specific updating (Stuff not attached to GameObjects)
 
-		Camera camera_;
+		std::unordered_map<std::string, Camera> cameras_ = { { "main", Camera{} } };
+		std::vector<RenderView> renderViews_ = { { "main", 0.0f, 0.0f, 1.0f, 1.0f } };
 
 		// Scene root GameObjects
 		std::vector<std::unique_ptr<Object>> rootObjects_;

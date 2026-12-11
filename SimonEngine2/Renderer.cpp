@@ -168,6 +168,7 @@ bool Renderer::beginPass(
 	cubeMaps_.clear();
 	resetBindingCache();
 	passActive_ = true;
+	passCamera_ = &camera;
 	return true;
 }
 
@@ -190,6 +191,7 @@ void Renderer::endPass() {
 	glActiveTexture(GL_TEXTURE0);
 
 	resetBindingCache();
+	passCamera_ = nullptr;
 	passActive_ = false;
 }
 

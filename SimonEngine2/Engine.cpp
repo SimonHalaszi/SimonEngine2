@@ -59,29 +59,58 @@ namespace {
 			return;
 		}
 
+		glDisable(GL_SCISSOR_TEST);
+		glViewport(0, 0, width, height);
+		glDepthMask(GL_TRUE);
+		glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 		if (scene->isDrawing()) {
 			Renderer& renderer = Renderer::getInstance();
+			const float time = engine.getTime();
 
-			if (renderer.beginPass(
-				scene->getCamera(),
-				0, 0, width, height,
-				engine.getTime(),
-				scene->getAmbientColor(), scene->getAmbientIntensity()
-			)) {
+			for (const Scene::RenderView& view : scene->getRenderViews()) {
+				const int x = std::clamp(static_cast<int>(std::lround(static_cast<double>(view.x_) * width)), 0, width);
+				const int y = std::clamp(static_cast<int>(std::lround(static_cast<double>(view.y_) * height)), 0, height);
+				const int right = std::clamp(static_cast<int>(std::lround((static_cast<double>(view.x_) + view.width_) * width)), 0, width);
+				const int top = std::clamp(static_cast<int>(std::lround((static_cast<double>(view.y_) + view.height_) * height)), 0, height);
+
+				const int viewWidth = right - x;
+				const int viewHeight = top - y;
+
+				if (viewWidth <= 0 || viewHeight <= 0) {
+					continue;
+				}
+
+				const Camera& camera = scene->getCamera(view.cameraKey_);
+
+				if (!renderer.beginPass(camera, x, y, viewWidth, viewHeight, time, scene->getAmbientColor(), scene->getAmbientIntensity())) {
+					continue;
+				}
+
 				try {
+					glEnable(GL_SCISSOR_TEST);
+					glScissor(x, y, viewWidth, viewHeight);
+					glDepthMask(GL_TRUE);
+					glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
 					scene->sceneSubmit();
 					renderer.drawScene();
 				}
 				catch (...) {
+					glDisable(GL_SCISSOR_TEST);
+					glViewport(0, 0, width, height);
 					renderer.endPass();
 					throw;
 				}
 
+				glDisable(GL_SCISSOR_TEST);
 				renderer.endPass();
 			}
 		}
+
+		glViewport(0, 0, width, height);
 
 		glFlush();
 		glutSwapBuffers();

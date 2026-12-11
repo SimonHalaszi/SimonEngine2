@@ -74,6 +74,60 @@ void Scene::sceneSubmit() const {
 	}
 }
 
+Camera& Scene::registerCamera(const std::string& key, const Camera& camera) {
+	if (key.empty()) {
+		throw std::invalid_argument("Scene::registerCamera: key cannot be empty");
+	}
+
+	auto inserted = cameras_.emplace(key, camera);
+
+	if (!inserted.second) {
+		throw std::runtime_error("Scene::registerCamera: camera key already registered: " + key);
+	}
+
+	return inserted.first->second;
+}
+
+Camera& Scene::getCamera(const std::string& key) {
+	auto it = cameras_.find(key);
+
+	if (it == cameras_.end()) {
+		throw std::runtime_error("Scene::getCamera: no camera registered with key: " + key);
+	}
+
+	return it->second;
+}
+
+const Camera& Scene::getCamera(const std::string& key) const {
+	auto it = cameras_.find(key);
+
+	if (it == cameras_.end()) {
+		throw std::runtime_error("Scene::getCamera: no camera registered with key: " + key);
+	}
+
+	return it->second;
+}
+
+Camera& Scene::getOrRegisterCamera(const std::string& key, const Camera& camera) {
+	auto it = cameras_.find(key);
+
+	if (it != cameras_.end()) {
+		return it->second;
+	}
+
+	return registerCamera(key, camera);
+}
+
+void Scene::addRenderView(const std::string& cameraKey, float x, float y, float width, float height) {
+	if (x < 0.0f || y < 0.0f || width <= 0.0f || height <= 0.0f || width > 1.0f || height > 1.0f || x > 1.0f - width || y > 1.0f - height) {
+		throw std::invalid_argument("Scene::addRenderView : viewport must have positive dimensions and fit within normalized window bounds");
+	}
+
+	getCamera(cameraKey);
+
+	renderViews_.push_back({ cameraKey, x, y, width, height });
+}
+
 void Scene::sceneUpdate() {
 	update();
 

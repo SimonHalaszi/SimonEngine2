@@ -34,6 +34,7 @@ class Renderer {
 			float time,
 			const EngineUtil::ColorRGB& ambientColor, float ambientIntensity
 		);
+		const Camera* getPassCamera() const { return passCamera_; }
 
 		void endPass();
 
@@ -53,6 +54,8 @@ class Renderer {
 
 	private:
 		Renderer() = default;
+
+		const Camera* passCamera_ = nullptr;
 
 		void drawMesh(const EngineRender::GPUMesh& mesh, const EngineRender::Material& material, const EngineMath::Matrix4& model, DrawMode mode = DrawMode::Solid) const;
 

@@ -19,7 +19,7 @@
 // Specific Objects
 #include "ArcballCamera.hpp"
 #include "AxisDisplay.hpp"
-#include "CameraMan.hpp"
+#include "DualCamera.hpp"
 #include "Cone.hpp"
 #include "CubeMap.hpp"
 #include "Cylinder.hpp"
@@ -347,15 +347,8 @@ void RobotScene::init() {
 
     addRootObject(std::make_unique<AxisDisplay>());
 
-    //addRootObject(std::make_unique<CameraMan>(
-    //    EngineMath::Transform(
-    //        EngineMath::Vector3(0.0f, 3.5f, 5.0f),
-    //        EngineMath::Quaternion::identity(),
-    //        EngineMath::Vector3(1.0f, 1.0f, 1.0f)
-    //    )
-    //));
-
-    addRootObject(std::make_unique<ArcballCamera>(EngineMath::Vector3(0.0f, 0.0f, 0.0f), 10.0f));
+    //addRootObject(std::make_unique<ArcballCamera>(EngineMath::Vector3(0.0f, 0.0f, 0.0f), 10.0f));
+    addRootObject(std::make_unique<DualCamera>());
 
     SoundManager::getInstance().loadSound("../Assets/Sounds/test.wav");
     SoundManager::getInstance().setMusicTrack("../Assets/Sounds/test.wav");

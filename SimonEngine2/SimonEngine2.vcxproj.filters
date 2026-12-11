@@ -174,9 +174,6 @@
     <ClCompile Include="AxisDisplay.cpp">
       <Filter>Source Files\Objects\Custom</Filter>
     </ClCompile>
-    <ClCompile Include="CameraMan.cpp">
-      <Filter>Source Files\Objects\Custom</Filter>
-    </ClCompile>
     <ClCompile Include="Limb.cpp">
       <Filter>Source Files\Objects\Custom</Filter>
     </ClCompile>
@@ -206,6 +203,9 @@
     </ClCompile>
     <ClCompile Include="SoundManager.cpp">
       <Filter>Source Files\Managers</Filter>
+    </ClCompile>
+    <ClCompile Include="DualCamera.cpp">
+      <Filter>Source Files\Objects\Custom</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -287,9 +287,6 @@
     <ClInclude Include="AxisDisplay.hpp">
       <Filter>Header Files\Objects\Custom</Filter>
     </ClInclude>
-    <ClInclude Include="CameraMan.hpp">
-      <Filter>Header Files\Objects\Custom</Filter>
-    </ClInclude>
     <ClInclude Include="Limb.hpp">
       <Filter>Header Files\Objects\Custom</Filter>
     </ClInclude>
@@ -319,6 +316,9 @@
     </ClInclude>
     <ClInclude Include="SoundManager.hpp">
       <Filter>Header Files\Managers</Filter>
+    </ClInclude>
+    <ClInclude Include="DualCamera.hpp">
+      <Filter>Header Files\Objects\Custom</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
