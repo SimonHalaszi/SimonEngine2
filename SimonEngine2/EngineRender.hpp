@@ -8,8 +8,7 @@
 #include "GraphicsAPI.hpp"
 
 namespace EngineRender {
-	class GPUMesh {
-	public:
+	struct GPUMesh {
 		GPUMesh() = default;
 
 		~GPUMesh() {
@@ -60,14 +59,12 @@ namespace EngineRender {
 
 	struct Material {
 		EngineUtil::ColorRGB color_;
-		std::string vertPath_;
-		std::string fragPath_;
-		std::string albedoTexturePath_;
-		std::string normalTexturePath_;
-		std::string roughnessTexturePath_;
-		std::string metallicTexturePath_;
-
 		std::string shader_;
+		std::string albedoTextureKey_;
+		std::string normalTextureKey_;
+		std::string roughnessTextureKey_;
+		std::string metallicTextureKey_;
+
 		GLuint albedoTexture_ = 0;
 		GLuint normalTexture_ = 0;
 		GLuint roughnessTexture_ = 0;
@@ -83,24 +80,24 @@ namespace EngineRender {
 			const EngineUtil::ColorRGB& color = { 255, 255, 255 },
 			float roughness = 0.5f,
 			float metallic = 0.0f,
-			const std::string& vertPath = "../Shaders/Basic.vert",
-			const std::string& fragPath = "../Shaders/Color.frag",
-			const std::string& albedoTexturePath = {},
-			const std::string& normalTexturePath = {},
-			const std::string& roughnessTexturePath = {},
-			const std::string& metallicTexturePath = {},
+			const std::string& shaderKey = "basic",
+			const std::string& albedoTextureKey = {},
+			const std::string& normalTextureKey = {},
+			const std::string& roughnessTextureKey = {},
+			const std::string& metallicTextureKey = {},
 			float scaleU = 1.0f,
 			float scaleV = 1.0f,
 			GLenum wrapS = GL_REPEAT,
 			GLenum wrapT = GL_REPEAT
 		)
-			: 
-			color_(color), roughness_(roughness), metallic_(metallic),
-			vertPath_(vertPath), fragPath_(fragPath),
-			albedoTexturePath_(albedoTexturePath), normalTexturePath_(normalTexturePath),
-			roughnessTexturePath_(roughnessTexturePath), metallicTexturePath_(metallicTexturePath),
-			uvScaleU_(scaleU), uvScaleV_(scaleV), wrapS_(wrapS), wrapT_(wrapT) 
-		{}
+			:
+			color_(color), shader_(shaderKey),
+			albedoTextureKey_(albedoTextureKey), normalTextureKey_(normalTextureKey),
+			roughnessTextureKey_(roughnessTextureKey), metallicTextureKey_(metallicTextureKey),
+			uvScaleU_(scaleU), uvScaleV_(scaleV), roughness_(roughness), metallic_(metallic),
+			wrapS_(wrapS), wrapT_(wrapT)
+		{
+		}
 
 		void init();
 	};

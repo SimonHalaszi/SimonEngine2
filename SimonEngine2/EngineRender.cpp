@@ -204,25 +204,25 @@ void EngineRender::upload(const EngineUtil::Mesh& CPUMesh, GPUMesh& outGPUMesh) 
 }
 
 void EngineRender::Material::init() {
-	shader_ = Renderer::getInstance().getOrLoadShader(vertPath_, fragPath_);
-
-	albedoTexture_ = 0;
-	if (!albedoTexturePath_.empty()) {
-		albedoTexture_ = TextureRegistry::getInstance().loadTexture(albedoTexturePath_);
+	if (Renderer::getInstance().getShader(shader_) == 0) {
+		throw std::runtime_error("Material::init: shader is not registered: " + shader_);
 	}
 
-	normalTexture_ = 0;
-	if (!normalTexturePath_.empty()) {
-		normalTexture_ = TextureRegistry::getInstance().loadTexture(normalTexturePath_);
-	}
+	auto getTexture = [](const std::string& key) -> GLuint {
+		if (key.empty()) {
+			return 0;
+		}
 
-	roughnessTexture_ = 0;
-	if (!roughnessTexturePath_.empty()) {
-		roughnessTexture_ = TextureRegistry::getInstance().loadTexture(roughnessTexturePath_);
-	}
+		GLuint texture = TextureRegistry::getInstance().getTexture(key);
+		if (texture == 0) {
+			throw std::runtime_error("Material::init: texture is not registered: " + key);
+		}
 
-	metallicTexture_ = 0;
-	if (!metallicTexturePath_.empty()) {
-		metallicTexture_ = TextureRegistry::getInstance().loadTexture(metallicTexturePath_);
-	}
+		return texture;
+		};
+
+	albedoTexture_ = getTexture(albedoTextureKey_);
+	normalTexture_ = getTexture(normalTextureKey_);
+	roughnessTexture_ = getTexture(roughnessTextureKey_);
+	metallicTexture_ = getTexture(metallicTextureKey_);
 }

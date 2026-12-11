@@ -6,6 +6,6 @@ RectangularPrism::RectangularPrism(const EngineMath::Transform& localTransform, 
 	: Primitive(localTransform, material) {}
 
 const void RectangularPrism::resolveMeshes() {
-	mesh_ = MeshRegistry::getInstance().getRectangularPrism();
-	GPUMesh_ = MeshRegistry::getInstance().getGPURectangularPrism();
+	mesh_ = MeshRegistry::getInstance().getOrCreateRectangularPrism();
+	GPUMesh_ = MeshRegistry::getInstance().getOrCreateGPURectangularPrism();
 }

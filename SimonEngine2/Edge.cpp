@@ -8,8 +8,8 @@ Edge::Edge(const EngineMath::Transform& localTransform, const EngineRender::Mate
 	: Primitive(localTransform, material) {}
 
 const void Edge::resolveMeshes() {
-	mesh_ = MeshRegistry::getInstance().getEdge();
-	GPUMesh_ = MeshRegistry::getInstance().getGPUEdge();
+	mesh_ = MeshRegistry::getInstance().getOrCreateEdge();
+	GPUMesh_ = MeshRegistry::getInstance().getOrCreateGPUEdge();
 }
 
 void Edge::draw() const {

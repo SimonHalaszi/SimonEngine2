@@ -6,6 +6,6 @@ Cone::Cone(const EngineMath::Transform& localTransform, const EngineRender::Mate
     : Primitive(localTransform, material), slices_(slices) {}
 
 const void Cone::resolveMeshes() {
-    mesh_ = MeshRegistry::getInstance().getCone(slices_);
-    GPUMesh_ = MeshRegistry::getInstance().getGPUCone(slices_);
+	mesh_ = MeshRegistry::getInstance().getOrCreateCone(slices_);
+	GPUMesh_ = MeshRegistry::getInstance().getOrCreateGPUCone(slices_);
 }

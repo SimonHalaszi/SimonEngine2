@@ -6,6 +6,6 @@ Plane::Plane(const EngineMath::Transform& localTransform, const EngineRender::Ma
 	: Primitive(localTransform, material), subdivisions_(subdivisions) {}
 
 const void Plane::resolveMeshes() {
-	mesh_ = MeshRegistry::getInstance().getPlane(subdivisions_);
-	GPUMesh_ = MeshRegistry::getInstance().getGPUPlane(subdivisions_);
+	mesh_ = MeshRegistry::getInstance().getOrCreatePlane(subdivisions_);
+	GPUMesh_ = MeshRegistry::getInstance().getOrCreateGPUPlane(subdivisions_);
 }

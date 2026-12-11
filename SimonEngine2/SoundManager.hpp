@@ -17,23 +17,23 @@ class SoundManager {
 			return instance;
 		}
 
-		bool loadSound(const std::string& filepath);
-		void unloadSound(const std::string& filepath);
+		bool loadSound(const std::string& filepath, const std::string& key = {});
+		void unloadSound(const std::string& key);
 
-		bool setMusicTrack(const std::string& filepath);
+		bool setMusicTrack(const std::string& key);
 		void toggleMusic();
 		bool isMusicPaused() const { return musicPaused_; }
 
 		void setMusicVolume(float volume);
 		float getMusicVolume() const { return musicVolume_; }
 
-		bool playSoundGlobal(const std::string& filepath);
+		bool playSoundGlobal(const std::string& key);
 		bool playSoundAt(
-			const std::string& filepath,
+			const std::string& key,
 			const EngineMath::Vector3& position
 		);
 		bool playStereoSoundAt(
-			const std::string& filepath,
+			const std::string& key,
 			const EngineMath::Vector3& position
 		);
 		void toggleSounds();

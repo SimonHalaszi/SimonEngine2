@@ -59,8 +59,10 @@ SoundManager::~SoundManager() {
 	alcCloseDevice(device_);
 }
 
-bool SoundManager::loadSound(const std::string& filepath) {
-	auto existing = soundBuffers_.find(filepath);
+bool SoundManager::loadSound(const std::string& filepath, const std::string& key) {
+	const std::string& soundKey = key.empty() ? filepath : key;
+
+	auto existing = soundBuffers_.find(soundKey);
 	if (existing != soundBuffers_.end()) {
 		return true;
 	}
@@ -163,7 +165,7 @@ bool SoundManager::loadSound(const std::string& filepath) {
 	sf_close(file);
 
 	try {
-		soundBuffers_.emplace(filepath, buffer);
+		soundBuffers_.emplace(soundKey, buffer);
 	}
 	catch (...) {
 		alDeleteBuffers(1, &buffer);
@@ -171,15 +173,15 @@ bool SoundManager::loadSound(const std::string& filepath) {
 	}
 
 	std::cout << "SoundManager::loadSound : Loaded sound "
-		<< filepath << std::endl;
+		<< filepath << " with key " << soundKey << std::endl;
 	return true;
 }
 
-void SoundManager::unloadSound(const std::string& filepath) {
-	auto it = soundBuffers_.find(filepath);
+void SoundManager::unloadSound(const std::string& key) {
+	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cout << "SoundManager::unloadSound : No sound from file path "
-			<< filepath << " to unload." << std::endl;
+		std::cout << "SoundManager::unloadSound : No sound in key "
+			<< key << " to unload." << std::endl;
 		return;
 	}
 
@@ -237,15 +239,15 @@ void SoundManager::unloadSound(const std::string& filepath) {
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
 		std::cerr << "SoundManager::unloadSound : Failed to delete buffer for "
-			<< filepath << ": " << error << std::endl;
+			<< key << ": " << error << std::endl;
 		return;
 	}
 
 	soundBuffers_.erase(it);
 }
 
-bool SoundManager::setMusicTrack(const std::string& filepath) {
-	if (!loadSound(filepath)) {
+bool SoundManager::setMusicTrack(const std::string& key) {
+	if (!loadSound(key)) {
 		return false;
 	}
 
@@ -266,7 +268,7 @@ bool SoundManager::setMusicTrack(const std::string& filepath) {
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(filepath);
+	ALuint buffer = soundBuffers_.at(key);
 	alSourcei(source, AL_BUFFER, static_cast<ALint>(buffer));
 	alSourcei(source, AL_LOOPING, AL_TRUE);
 	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
@@ -299,7 +301,7 @@ bool SoundManager::setMusicTrack(const std::string& filepath) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::setMusicTrack : Failed to play " << filepath
+		std::cerr << "SoundManager::setMusicTrack : Failed to play " << key
 			<< ": " << error << std::endl;
 		if (discardSource(musicSource_)) {
 			musicSource_ = 0;
@@ -345,8 +347,8 @@ void SoundManager::setMusicVolume(float volume) {
 	musicVolume_ = volume;
 }
 
-bool SoundManager::playSoundGlobal(const std::string& filepath) {
-	if (!loadSound(filepath) || !reclaimStoppedSources()) {
+bool SoundManager::playSoundGlobal(const std::string& key) {
+	if (!loadSound(key) || !reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -375,7 +377,7 @@ bool SoundManager::playSoundGlobal(const std::string& filepath) {
 		throw;
 	}
 
-	ALuint buffer = soundBuffers_.at(filepath);
+	ALuint buffer = soundBuffers_.at(key);
 	alSourcei(source, AL_BUFFER, static_cast<ALint>(buffer));
 	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
 	alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
@@ -397,7 +399,7 @@ bool SoundManager::playSoundGlobal(const std::string& filepath) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundGlobal : Failed to play " << filepath
+		std::cerr << "SoundManager::playSoundGlobal : Failed to play " << key
 			<< ": " << error << std::endl;
 		discardSource(source);
 		return false;
@@ -407,10 +409,10 @@ bool SoundManager::playSoundGlobal(const std::string& filepath) {
 }
 
 bool SoundManager::playSoundAt(
-	const std::string& filepath,
+	const std::string& key,
 	const EngineMath::Vector3& position
 ) {
-	if (!loadSound(filepath) || !reclaimStoppedSources()) {
+	if (!loadSound(key) || !reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -421,7 +423,7 @@ bool SoundManager::playSoundAt(
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(filepath);
+	ALuint buffer = soundBuffers_.at(key);
 	ALint channels = 0;
 	alGetBufferi(buffer, AL_CHANNELS, &channels);
 
@@ -434,7 +436,7 @@ bool SoundManager::playSoundAt(
 
 	if (channels != 1) {
 		std::cerr << "SoundManager::playSoundAt : Positional sound must be mono: "
-			<< filepath << std::endl;
+			<< key << std::endl;
 		return false;
 	}
 
@@ -479,7 +481,7 @@ bool SoundManager::playSoundAt(
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Failed to play " << filepath
+		std::cerr << "SoundManager::playSoundAt : Failed to play " << key
 			<< ": " << error << std::endl;
 		discardSource(source);
 		return false;
@@ -489,10 +491,10 @@ bool SoundManager::playSoundAt(
 }
 
 bool SoundManager::playStereoSoundAt(
-	const std::string& filepath,
+	const std::string& key,
 	const EngineMath::Vector3& position
 ) {
-	if (!loadSound(filepath) || !reclaimStoppedSources()) {
+	if (!loadSound(key) || !reclaimStoppedSources()) {
 		return false;
 	}
 
@@ -503,7 +505,7 @@ bool SoundManager::playStereoSoundAt(
 		return false;
 	}
 
-	ALuint buffer = soundBuffers_.at(filepath);
+	ALuint buffer = soundBuffers_.at(key);
 	ALint channels = 0;
 	alGetBufferi(buffer, AL_CHANNELS, &channels);
 
@@ -516,7 +518,7 @@ bool SoundManager::playStereoSoundAt(
 
 	if (channels != 2) {
 		std::cerr << "SoundManager::playStereoSoundAt : Sound must be stereo: "
-			<< filepath << std::endl;
+			<< key << std::endl;
 		return false;
 	}
 
@@ -565,7 +567,7 @@ bool SoundManager::playStereoSoundAt(
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
 		std::cerr << "SoundManager::playStereoSoundAt : Failed to play "
-			<< filepath << ": " << error << std::endl;
+			<< key << ": " << error << std::endl;
 		discardSource(source);
 		return false;
 	}

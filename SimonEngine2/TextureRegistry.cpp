@@ -7,12 +7,12 @@
 #include <vector>
 #include <FreeImage/FreeImage.h>
 
-// Changed to load one texture at a time given a string filepath, adds to registry, also returns id
-// Also fixed to support the alpha channel, and handle the RGBA to BGRA conversion that FreeImage doesnt do by default
-GLuint TextureRegistry::loadTexture(std::string filepath) {
-	auto it = textureMap_.find(filepath);
-	if (it != textureMap_.end()) {
-		return it->second;
+GLuint TextureRegistry::loadTexture(const std::string& filepath, const std::string& key) {
+	const std::string& textureKey = key.empty() ? filepath : key;
+
+	if (textureMap_.find(textureKey) != textureMap_.end()) {
+		std::cout << "TextureRegistry::loadTexture : Key already registered: " << textureKey << std::endl;
+		return 0;
 	}
 
 	FREE_IMAGE_FORMAT format = FreeImage_GetFIFFromFilename(filepath.c_str());
@@ -73,43 +73,65 @@ GLuint TextureRegistry::loadTexture(std::string filepath) {
 	glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousBinding));
 
 	try {
-		textureMap_.emplace(filepath, texID);
+		textureMap_.emplace(textureKey, texID);
 	}
 	catch (...) {
 		glDeleteTextures(1, &texID);
 		throw;
 	}
 
-	std::cout << "TextureRegistry::loadTexture : Texture image loaded from file path " << filepath << " " << width << " X " << height << std::endl;
-
+	std::cout << "TextureRegistry::loadTexture : Texture loaded from " << filepath << " with key " << textureKey << std::endl;
 	return texID;
 }
 
-void TextureRegistry::unloadTexture(std::string filepath) {
-	auto it = textureMap_.find(filepath);
+GLuint TextureRegistry::getTexture(const std::string& key) const {
+	auto it = textureMap_.find(key);
+
 	if (it == textureMap_.end()) {
-		std::cout << "TextureRegistry::unloadTexture : No texture from file path " << filepath << " to unload." << std::endl;
+		std::cout << "TextureRegistry::getTexture : No texture registered with key " << key << std::endl;
+		return 0;
+	}
+
+	return it->second;
+}
+
+GLuint TextureRegistry::getOrLoadTexture(const std::string& filepath, const std::string& key) {
+	const std::string& textureKey = key.empty() ? filepath : key;
+	auto it = textureMap_.find(textureKey);
+
+	if (it != textureMap_.end()) {
+		return it->second;
+	}
+
+	return loadTexture(filepath, key);
+}
+
+void TextureRegistry::unloadTexture(const std::string& key) {
+	auto it = textureMap_.find(key);
+
+	if (it == textureMap_.end()) {
+		std::cout << "TextureRegistry::unloadTexture : No texture registered with key " << key << std::endl;
 		return;
 	}
 
 	GLuint texID = it->second;
-
-	textureMap_.erase(filepath);
+	textureMap_.erase(it);
 
 	glBindTexture(GL_TEXTURE_2D, 0);
 	glDeleteTextures(1, &texID);
 }
 
-GLuint TextureRegistry::loadCubeMap(const std::string& exrFilepath, float rotationDegrees, float exposure) {
+GLuint TextureRegistry::loadCubeMap(const std::string& exrFilepath, float rotationDegrees, float exposure, const std::string& key) {
 	if (!std::isfinite(rotationDegrees) || !std::isfinite(exposure) || exposure < 0.0f) {
 		std::cout << "TextureRegistry::loadCubeMap : Invalid rotation or exposure" << std::endl;
 		return 0;
 	}
 
-	auto key = std::make_tuple(exrFilepath, rotationDegrees, exposure);
-	auto it = cubeMapMap_.find(key);
-	if (it != cubeMapMap_.end()) {
-		return it->second;
+	auto mapKey = std::make_tuple(key.empty() ? exrFilepath : key, rotationDegrees, exposure);
+
+	if (cubeMapMap_.find(mapKey) != cubeMapMap_.end()) {
+		std::cout << "TextureRegistry::loadCubeMap : Cubemap key already registered" << std::endl;
+		return 0;
 	}
 
 	using ImagePtr = std::unique_ptr<FIBITMAP, decltype(&FreeImage_Unload)>;
@@ -278,27 +300,67 @@ GLuint TextureRegistry::loadCubeMap(const std::string& exrFilepath, float rotati
 	restoreState();
 
 	try {
-		cubeMapMap_.emplace(key, texID);
+		cubeMapMap_.emplace(mapKey, texID);
 	}
 	catch (...) {
 		glDeleteTextures(1, &texID);
 		throw;
 	}
 
-	std::cout << "TextureRegistry::loadCubeMap : CubeMap image loaded from file path " << exrFilepath << " " << width << " X " << height << std::endl;
-
+	std::cout << "TextureRegistry::loadCubeMap : Cubemap loaded from " << exrFilepath << std::endl;
 	return texID;
 }
 
-GLuint TextureRegistry::getTextureID(std::string filepath) const {
-	auto it = textureMap_.find(filepath);
-	if (it == textureMap_.end()) {
-		std::cout << "TextureRegistry::getTextureID : Couldnt get texture that came from file path " << filepath << std::endl;
+GLuint TextureRegistry::getCubeMap(const std::string& key, float rotationDegrees, float exposure) const {
+	if (!std::isfinite(rotationDegrees) || !std::isfinite(exposure) || exposure < 0.0f) {
+		std::cout << "TextureRegistry::getCubeMap : Invalid rotation or exposure" << std::endl;
 		return 0;
 	}
-	else {
-		return textureMap_.at(filepath);
+
+	auto mapKey = std::make_tuple(key, rotationDegrees, exposure);
+	auto it = cubeMapMap_.find(mapKey);
+
+	if (it == cubeMapMap_.end()) {
+		std::cout << "TextureRegistry::getCubeMap : No cubemap registered with key " << key << std::endl;
+		return 0;
 	}
+
+	return it->second;
+}
+
+GLuint TextureRegistry::getOrLoadCubeMap(const std::string& exrFilepath, float rotationDegrees, float exposure, const std::string& key) {
+	if (!std::isfinite(rotationDegrees) || !std::isfinite(exposure) || exposure < 0.0f) {
+		std::cout << "TextureRegistry::getOrLoadCubeMap : Invalid rotation or exposure" << std::endl;
+		return 0;
+	}
+
+	auto mapKey = std::make_tuple(key.empty() ? exrFilepath : key, rotationDegrees, exposure);
+	auto it = cubeMapMap_.find(mapKey);
+
+	if (it != cubeMapMap_.end()) {
+		return it->second;
+	}
+
+	return loadCubeMap(exrFilepath, rotationDegrees, exposure, key);
+}
+
+void TextureRegistry::unloadCubeMap(const std::string& key, float rotationDegrees, float exposure) {
+	if (!std::isfinite(rotationDegrees) || !std::isfinite(exposure) || exposure < 0.0f) {
+		std::cout << "TextureRegistry::unloadCubeMap : Invalid rotation or exposure" << std::endl;
+		return;
+	}
+
+	auto mapKey = std::make_tuple(key, rotationDegrees, exposure);
+	auto it = cubeMapMap_.find(mapKey);
+
+	if (it == cubeMapMap_.end()) {
+		std::cout << "TextureRegistry::unloadCubeMap : No cubemap registered with key " << key << std::endl;
+		return;
+	}
+
+	GLuint texID = it->second;
+	cubeMapMap_.erase(it);
+	glDeleteTextures(1, &texID);
 }
 
 void TextureRegistry::clear() {

@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <stdexcept>
+#include <iostream>
 
 #include "EngineShader.hpp"
 
@@ -9,16 +10,22 @@
 
 #include "Camera.hpp"
 
-void Renderer::loadShader(const std::string& name, const std::string& vertPath, const std::string& fragPath) {
-	if (programRegistry_.find(name) != programRegistry_.end()) {
-		throw std::runtime_error("Renderer::loadShader: shader name already registered: " + name);
+std::string Renderer::makeShaderKey(const std::string& vertPath, const std::string& fragPath) {
+	return std::to_string(vertPath.size()) + ":" + vertPath + fragPath;
+}
+
+GLuint Renderer::loadShader(const std::string& vertPath, const std::string& fragPath, const std::string& key) {
+	const std::string shaderKey = key.empty() ? makeShaderKey(vertPath, fragPath) : key;
+
+	if (programRegistry_.find(shaderKey) != programRegistry_.end()) {
+		throw std::runtime_error("Renderer::loadShader: shader key already registered: " + shaderKey);
 	}
 
 	ShaderProgram program;
 	program.id_ = EngineShader::loadProgram(vertPath, fragPath);
 
 	if (program.id_ == 0) {
-		throw std::runtime_error("Renderer::loadShader: failed to load shader: " + name);
+		throw std::runtime_error("Renderer::loadShader: failed to load shader: " + shaderKey);
 	}
 
 	try {
@@ -84,16 +91,41 @@ void Renderer::loadShader(const std::string& name, const std::string& vertPath, 
 		}
 
 		if (program.viewProjLocation_ == -1 || program.modelLocation_ == -1) {
-			throw std::runtime_error("Renderer::loadShader: shader must use uViewProjection and uModel: " + name);
+			throw std::runtime_error("Renderer::loadShader: shader must use uViewProjection and uModel: " + shaderKey);
 		}
 
-		programRegistry_.emplace(name, program);
+		programRegistry_.emplace(shaderKey, program);
 	}
 	catch (...) {
 		glDeleteProgram(program.id_);
 		throw;
 	}
+
+	return program.id_;
 }
+
+GLuint Renderer::getShader(const std::string& key) const {
+	auto it = programRegistry_.find(key);
+
+	if (it == programRegistry_.end()) {
+		std::cout << "Renderer::getShader : No shader registered with key " << key << std::endl;
+		return 0;
+	}
+
+	return it->second.id_;
+}
+
+GLuint Renderer::getOrLoadShader(const std::string& vertPath, const std::string& fragPath, const std::string& key) {
+	const std::string shaderKey = key.empty() ? makeShaderKey(vertPath, fragPath) : key;
+	auto it = programRegistry_.find(shaderKey);
+
+	if (it != programRegistry_.end()) {
+		return it->second.id_;
+	}
+
+	return loadShader(vertPath, fragPath, key);
+}
+
 bool Renderer::beginPass(
 	const Camera& camera, 
 	int x, int y, int width, int height, float time, 
@@ -362,9 +394,13 @@ void Renderer::drawSkybox(GLuint textureID) {
 		throw std::invalid_argument("Renderer::drawSkybox: texture ID cannot be zero");
 	}
 
-	const std::string shaderKey = getOrLoadShader("../Shaders/Skybox.vert", "../Shaders/Skybox.frag");
+	const std::string vertPath = "../Shaders/Skybox.vert";
+	const std::string fragPath = "../Shaders/Skybox.frag";
+	const std::string shaderKey = makeShaderKey(vertPath, fragPath);
+	getOrLoadShader(vertPath, fragPath);
+
 	const ShaderProgram& program = programRegistry_.at(shaderKey);
-	const EngineRender::GPUMesh* mesh = MeshRegistry::getInstance().getGPURectangularPrism();
+	const EngineRender::GPUMesh* mesh = MeshRegistry::getInstance().getOrCreateGPURectangularPrism();
 
 	if (!mesh || mesh->vao_ == 0 || mesh->faceIndexBuffer_ == 0 || mesh->faceIndexCount_ <= 0) {
 		throw std::runtime_error("Renderer::drawSkybox: failed to get cube mesh");
@@ -411,16 +447,6 @@ void Renderer::drawSkybox(GLuint textureID) {
 	glUseProgram(0);
 	glActiveTexture(GL_TEXTURE0);
 	resetBindingCache();
-}
-
-std::string Renderer::getOrLoadShader(const std::string& vertPath, const std::string& fragPath) {
-	const std::string key = vertPath + fragPath;
-
-	if (programRegistry_.find(key) == programRegistry_.end()) {
-		loadShader(key, vertPath, fragPath);
-	}
-
-	return key;
 }
 
 void Renderer::uploadLights(const ShaderProgram& program) const {

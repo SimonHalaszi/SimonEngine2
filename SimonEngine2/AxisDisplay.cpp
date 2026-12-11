@@ -23,9 +23,9 @@ AxisDisplay::AxisDisplay() {
 }
 
 void AxisDisplay::onStart() {
-    MaterialRegistry::getInstance().getOrCreate("red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
-    MaterialRegistry::getInstance().getOrCreate("green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
-    MaterialRegistry::getInstance().getOrCreate("blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
+    const EngineRender::Material* red = MaterialRegistry::getInstance().getOrRegisterMaterial("red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
+    const EngineRender::Material* green = MaterialRegistry::getInstance().getOrRegisterMaterial("green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
+    const EngineRender::Material* blue = MaterialRegistry::getInstance().getOrRegisterMaterial("blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
 
 
     addChild(std::make_unique<Edge>(
@@ -34,7 +34,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(1.0f, 1.0f, 1.0f)
         ),
-        MaterialRegistry::getInstance().get("red")
+        red
     ));
     auto obj = std::prev(children_.end());
     (*obj)->addChild(std::make_unique<Cone>(
@@ -43,7 +43,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::fromXYZ(0.0f, 0.0f, EngineMath::degreesToRadians(-90.0f)),
             EngineMath::Vector3(0.0625f, 0.0625f, 0.0625f)
         ),
-        MaterialRegistry::getInstance().get("red"),
+        red,
         8
     ));
 
@@ -53,7 +53,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::fromXYZ(0.0f, 0.0f, EngineMath::degreesToRadians(90.0f)),
             EngineMath::Vector3(1.0f, 1.0f, 1.0f)
         ),
-        MaterialRegistry::getInstance().get("green")
+        green
     ));
     obj = std::prev(children_.end());
     (*obj)->addChild(std::make_unique<Cone>(
@@ -62,7 +62,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::fromXYZ(0.0f, 0.0f, EngineMath::degreesToRadians(-90.0f)),
             EngineMath::Vector3(0.0625f, 0.0625f, 0.0625f)
         ),
-        MaterialRegistry::getInstance().get("green"),
+        green,
         8
     ));
 
@@ -72,7 +72,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::fromXYZ(0.0f, EngineMath::degreesToRadians(-90.0f), 0.0f),
             EngineMath::Vector3(1.0f, 1.0f, 1.0f)
         ),
-        MaterialRegistry::getInstance().get("blue")
+        blue
     ));
     obj = std::prev(children_.end());
     (*obj)->addChild(std::make_unique<Cone>(
@@ -81,7 +81,7 @@ void AxisDisplay::onStart() {
             EngineMath::Quaternion::fromXYZ(0.0f, 0.0f, EngineMath::degreesToRadians(-90.0f)),
             EngineMath::Vector3(0.0625f, 0.0625f, 0.0625f)
         ),
-        MaterialRegistry::getInstance().get("blue"),
+        blue,
         8
     ));
 }

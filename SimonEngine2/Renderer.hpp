@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "EngineMath.hpp"
@@ -21,13 +22,16 @@ class Renderer {
 			return instance;
 		}
 
-		void loadShader(const std::string& name, const std::string& vertPath, const std::string& fragPath);
-		std::string getOrLoadShader(const std::string& vertPath, const std::string& fragPath);
-		
+		static std::string makeShaderKey(const std::string& vertPath, const std::string& fragPath);
+
+		GLuint loadShader(const std::string& vertPath, const std::string& fragPath, const std::string& key = {});
+		GLuint getShader(const std::string& key) const;
+		GLuint getOrLoadShader(const std::string& vertPath, const std::string& fragPath, const std::string& key = {});
+
 		bool beginPass(
-			const class Camera& camera, 
-			int x, int y, int width, int height, 
-			float time, 
+			const class Camera& camera,
+			int x, int y, int width, int height,
+			float time,
 			const EngineUtil::ColorRGB& ambientColor, float ambientIntensity
 		);
 
@@ -35,7 +39,7 @@ class Renderer {
 
 		void submitMesh(const EngineRender::GPUMesh& mesh, const EngineRender::Material& material, const EngineMath::Matrix4& model, DrawMode mode = DrawMode::Solid);
 		void drawScene();
-		
+
 		void submitLight(const EngineRender::LightData& light);
 		void submitCubeMap(const EngineRender::CubeMapData& cubeMap);
 		void submitSkybox(GLuint textureID);
@@ -46,6 +50,7 @@ class Renderer {
 		Renderer& operator=(const Renderer&) = delete;
 		Renderer(Renderer&&) = delete;
 		Renderer& operator=(Renderer&&) = delete;
+
 	private:
 		Renderer() = default;
 

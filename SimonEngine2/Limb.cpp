@@ -18,7 +18,7 @@ Limb::Limb(const EngineMath::Transform& localTransform, const EngineRender::Mate
 
 void Limb::onStart() {
     if (material_ == nullptr) {
-        material_ = MaterialRegistry::getInstance().getOrCreate("null", EngineRender::Material());
+        material_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
 
     std::unique_ptr<Object> highJoint = std::make_unique<Object>();

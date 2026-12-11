@@ -8,8 +8,6 @@
 
 #include "GraphicsAPI.hpp"
 
-// Registry for textures
-
 class TextureRegistry {
 	public:
 		static TextureRegistry& getInstance() {
@@ -17,14 +15,17 @@ class TextureRegistry {
 			return instance;
 		}
 
-		GLuint loadTexture(std::string filepath);
-		void unloadTexture(std::string filepath);
+		GLuint loadTexture(const std::string& filepath, const std::string& key = {});
+		GLuint getTexture(const std::string& key) const;
+		GLuint getOrLoadTexture(const std::string& filepath, const std::string& key = {});
+		void unloadTexture(const std::string& key);
 
-		GLuint loadCubeMap(const std::string& exrFilepath, float rotationDegrees = 0.0f, float exposure = 1.0f);
+		GLuint loadCubeMap(const std::string& exrFilepath, float rotationDegrees = 0.0f, float exposure = 1.0f, const std::string& key = {});
+		GLuint getCubeMap(const std::string& key, float rotationDegrees = 0.0f, float exposure = 1.0f) const;
+		GLuint getOrLoadCubeMap(const std::string& exrFilepath, float rotationDegrees = 0.0f, float exposure = 1.0f, const std::string& key = {});
+		void unloadCubeMap(const std::string& key, float rotationDegrees = 0.0f, float exposure = 1.0f);
 
 		void clear();
-
-		GLuint getTextureID(std::string filepath) const;
 
 		TextureRegistry(const TextureRegistry&) = delete;
 		TextureRegistry& operator=(const TextureRegistry&) = delete;
@@ -36,7 +37,6 @@ class TextureRegistry {
 
 		~TextureRegistry();
 
-		// Registry
 		std::unordered_map<std::string, GLuint> textureMap_;
 		std::map<std::tuple<std::string, float, float>, GLuint> cubeMapMap_;
 };

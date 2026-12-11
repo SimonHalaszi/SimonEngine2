@@ -6,6 +6,6 @@ ObjMesh::ObjMesh(const EngineMath::Transform& localTransform, const EngineRender
 	: Primitive(localTransform, material), filepath_(dotObjfilePath) {}
 
 const void ObjMesh::resolveMeshes() {
-	mesh_ = MeshRegistry::getInstance().getDotObj(filepath_);
-	GPUMesh_ = MeshRegistry::getInstance().getGPUDotObj(filepath_);
+	mesh_ = MeshRegistry::getInstance().getOrLoadObj(filepath_);
+	GPUMesh_ = MeshRegistry::getInstance().getOrLoadGPUObj(filepath_);
 }

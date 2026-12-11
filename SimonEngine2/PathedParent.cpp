@@ -40,14 +40,14 @@ PathedParent::PathedParent(std::unique_ptr<Object> child, std::vector<EngineMath
     : isMoving_(true), isPathDrawing_(false), drawPathAsSolid_(true), positions_(std::move(positions)), speed_(speed) {
 
     pathMaterial_ = pathMaterial;
-    edgeMaterial_ = MaterialRegistry::getInstance().getOrCreate("Edge", EngineRender::Material());
+    edgeMaterial_ = MaterialRegistry::getInstance().getOrRegisterMaterial("Edge", EngineRender::Material());
     addChild(std::move(child));
     resetPosition();
 }
 
 void PathedParent::onStart() {
     if (pathMaterial_ == nullptr) {
-        pathMaterial_ = MaterialRegistry::getInstance().getOrCreate("null", EngineRender::Material());
+        pathMaterial_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
 }
 
@@ -173,7 +173,7 @@ void PathedParent::draw() const {
 
     // Drawing edges between each position pair
     if (positions_.size() >= 2) {
-        const EngineRender::GPUMesh* edgeMesh = MeshRegistry::getInstance().getGPUEdge();
+        const EngineRender::GPUMesh* edgeMesh = MeshRegistry::getInstance().getOrCreateGPUEdge();
         if (edgeMesh) {
             const EngineMath::Vector3 edgeForward(1.0f, 0.0f, 0.0f);
             const std::size_t segmentCount = positions_.size() == 2 ? 1 : positions_.size();
@@ -204,7 +204,7 @@ void PathedParent::draw() const {
 
     // Drawing points for each position
     if (positions_.size() >= 2) {
-        const EngineRender::GPUMesh* pointMesh = MeshRegistry::getInstance().getGPUEllipsoid(8, 8);
+        const EngineRender::GPUMesh* pointMesh = MeshRegistry::getInstance().getOrCreateGPUEllipsoid(8, 8);
         if (pointMesh) {
             for (const EngineMath::Vector3& position : positions_) {
                 const EngineMath::Transform pointTransform(

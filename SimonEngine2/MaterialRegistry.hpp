@@ -13,8 +13,10 @@ public:
         return instance;
     }
 
-    const EngineRender::Material* getOrCreate(const std::string& key, const EngineRender::Material& material);
-    const EngineRender::Material* get(const std::string& key) const;
+    const EngineRender::Material* registerMaterial(const std::string& key, const EngineRender::Material& material);
+    const EngineRender::Material* getOrRegisterMaterial(const std::string& key, const EngineRender::Material& material);
+    const EngineRender::Material* getMaterial(const std::string& key) const;
+
     void clear();
 
     MaterialRegistry(const MaterialRegistry&) = delete;

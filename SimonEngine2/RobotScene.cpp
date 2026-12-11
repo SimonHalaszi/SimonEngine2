@@ -5,8 +5,11 @@
 #include <memory>
 #include <utility>
 #include <vector>
+#include <filesystem>
 
 #include "Engine.hpp"
+#include "Renderer.hpp"
+
 #include "InputManager.hpp"
 
 #include "MaterialRegistry.hpp"
@@ -53,15 +56,57 @@ namespace {
 
         return positions;
     }
+
+    void loadSceneTextures() {
+        const std::vector<std::string> paths = {
+            "../Assets/Textures/test2.png",
+            "../Assets/Textures/test.png",
+            "../Assets/Textures/mossyBrick.png",
+            "../Assets/Textures/mossyBrickNormal.png",
+            "../Assets/Textures/mossyBrickRoughness.png",
+            "../Assets/Textures/ice.png",
+            "../Assets/Textures/iceNormal.png",
+            "../Assets/Textures/iceRoughness.png",
+            "../Assets/Textures/metal.png",
+            "../Assets/Textures/metalNormal.png",
+            "../Assets/Textures/metalRoughness.png",
+            "../Assets/Textures/metalMetalness.png",
+            "../Assets/Textures/skin.png",
+            "../Assets/Textures/skinNormal.png",
+            "../Assets/Textures/skinRoughness.png",
+            "../Assets/Textures/fabric.png",
+            "../Assets/Textures/fabricNormal.png",
+            "../Assets/Textures/fabricRoughness.png",
+            "../Assets/Textures/pants.png",
+            "../Assets/Textures/pantsNormal.png",
+            "../Assets/Textures/pantsRoughness.png"
+        };
+
+        for (const std::string& path : paths) {
+            TextureRegistry::getInstance().loadTexture(path, std::filesystem::path(path).stem().string());
+        }
+    }
+
+    void loadSceneShaders() {
+        Renderer& renderer = Renderer::getInstance();
+
+        renderer.loadShader("../Shaders/Basic.vert", "../Shaders/Color.frag", "basic");
+        renderer.loadShader("../Shaders/Lit.vert", "../Shaders/Lit.frag", "lit");
+        renderer.loadShader("../Shaders/Basic.vert", "../Shaders/Bounce.frag", "bounce");
+        renderer.loadShader("../Shaders/Basic.vert", "../Shaders/Textured.frag", "textured");
+    }
 }
 
 void RobotScene::init() {
+    loadSceneTextures();
+    loadSceneShaders();
+
     //setUpNightEnvironment();
     setUpBaseEnvironment();
     //setUpCloudyEnvironment();
 
 
-    MaterialRegistry::getInstance().getOrCreate("green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
+    MaterialRegistry::getInstance().registerMaterial("green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
     addRootObject(std::make_unique<PathedParent>(
         std::make_unique<PointLight>(
             EngineMath::Transform(
@@ -75,10 +120,10 @@ void RobotScene::init() {
         ),
         buildLinePath(EngineMath::Vector3(-12.0f, 2.5f, -23.5f), EngineMath::Vector3(12.0f, 7.5f, -23.5f)),
         5.0f,
-        MaterialRegistry::getInstance().get("green")
+        MaterialRegistry::getInstance().getMaterial("green")
     ));
 
-    MaterialRegistry::getInstance().getOrCreate("blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
+    MaterialRegistry::getInstance().registerMaterial("blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
     addRootObject(std::make_unique<PathedParent>(
         std::make_unique<SpotLight>(
             EngineMath::Transform(
@@ -94,18 +139,17 @@ void RobotScene::init() {
         ),
         buildLinePath(EngineMath::Vector3(12.0f, 2.5f, -23.5f), EngineMath::Vector3(-12.0f, 7.5f, -23.5f)),
         5.0f,
-        MaterialRegistry::getInstance().get("blue")
+        MaterialRegistry::getInstance().getMaterial("blue")
     ));
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "testTextureGray", 
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/test2.png",
+            "lit",
+            "test2",
             {},
             {},
             {},
@@ -119,19 +163,18 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(100.0f, 1.0f, 100.0f)
         ),
-        MaterialRegistry::getInstance().get("testTextureGray"),
+        MaterialRegistry::getInstance().getMaterial("testTextureGray"),
         4
     ));
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "testTextureLit",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/test.png"
+            "lit",
+            "test"
         )
     );
     buildDemo(
@@ -140,21 +183,20 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testTextureLit")
+        MaterialRegistry::getInstance().getMaterial("testTextureLit")
     );
 
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "testNormal",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             1.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/mossyBrick.png",
-            "../Assets/Textures/mossyBrickNormal.png",
-            "../Assets/Textures/mossyBrickRoughness.png"
+            "lit",
+            "mossyBrick",
+            "mossyBrickNormal",
+            "mossyBrickRoughness"
         )
     );
     buildDemo(
@@ -163,20 +205,19 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testNormal")
+        MaterialRegistry::getInstance().getMaterial("testNormal")
     );
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "testNormalRoughness",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/ice.png",
-            "../Assets/Textures/iceNormal.png",
-            "../Assets/Textures/iceRoughness.png"
+            "lit",
+            "ice",
+            "iceNormal",
+            "iceRoughness"
         )
     );
     buildDemo(
@@ -185,21 +226,20 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testNormalRoughness")
+        MaterialRegistry::getInstance().getMaterial("testNormalRoughness")
     );
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "testNormalMetalness",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             1.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/metal.png",
-            "../Assets/Textures/metalNormal.png",
-            "../Assets/Textures/metalRoughness.png",
-            "../Assets/Textures/metalMetalness.png"
+            "lit",
+            "metal",
+            "metalNormal",
+            "metalRoughness",
+            "metalMetalness"
         )
     );
     buildDemo(
@@ -208,17 +248,16 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testNormalMetalness")
+        MaterialRegistry::getInstance().getMaterial("testNormalMetalness")
     );
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().getOrRegisterMaterial(
         "testShader",
         EngineRender::Material(
             EngineUtil::ColorRGB(100, 140, 220),
             0.5f,
             0.0f,
-            "../Shaders/Basic.vert",
-            "../Shaders/Bounce.frag"
+            "bounce"
         )
     );
     buildDemo(
@@ -227,18 +266,17 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testShader")
+        MaterialRegistry::getInstance().getMaterial("testShader")
     );
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().getOrRegisterMaterial(
         "testTextureUnlit",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             0.5f,
             0.0f,
-            "../Shaders/Basic.vert",
-            "../Shaders/Textured.frag",
-            "../Assets/Textures/test.png"
+            "textured",
+            "test"
         )
     );
     buildDemo(
@@ -247,49 +285,46 @@ void RobotScene::init() {
             EngineMath::Quaternion::identity(),
             EngineMath::Vector3(2.0f, 2.0f, 2.0f)
         ),
-        MaterialRegistry::getInstance().get("testTextureUnlit")
+        MaterialRegistry::getInstance().getMaterial("testTextureUnlit")
     );
 
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "skin",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/skin.png",
-            "../Assets/Textures/skinNormal.png",
-            "../Assets/Textures/skinRoughness.png"
+            "lit",
+            "skin",
+            "skinNormal",
+            "skinRoughness"
         )
     );
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "shirt",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/fabric.png",
-            "../Assets/Textures/fabricNormal.png",
-            "../Assets/Textures/fabricRoughness.png"
+            "lit",
+            "fabric",
+            "fabricNormal",
+            "fabricRoughness"
         )
     );
-    MaterialRegistry::getInstance().getOrCreate(
+    MaterialRegistry::getInstance().registerMaterial(
         "pants",
         EngineRender::Material(
             EngineUtil::ColorRGB(255, 255, 255),
             1.0f,
             0.0f,
-            "../Shaders/Lit.vert",
-            "../Shaders/Lit.frag",
-            "../Assets/Textures/pants.png",
-            "../Assets/Textures/pantsNormal.png",
-            "../Assets/Textures/pantsRoughness.png"
+            "lit",
+            "pants",
+            "pantsNormal",
+            "pantsRoughness"
         )
     );
-    const EngineRender::Material* red = MaterialRegistry::getInstance().getOrCreate("red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
+    const EngineRender::Material* red = MaterialRegistry::getInstance().registerMaterial("red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
     std::unique_ptr<PathedParent> robotPather = std::make_unique<PathedParent>(
         std::make_unique<Robot>(
             EngineMath::Transform(
@@ -297,13 +332,13 @@ void RobotScene::init() {
                 EngineMath::Quaternion::identity(),
                 EngineMath::Vector3(1.0f, 1.0f, 1.0f)
             ),
-            MaterialRegistry::getInstance().get("skin"),
-            MaterialRegistry::getInstance().get("shirt"),
-            MaterialRegistry::getInstance().get("pants")
+            MaterialRegistry::getInstance().getMaterial("skin"),
+            MaterialRegistry::getInstance().getMaterial("shirt"),
+            MaterialRegistry::getInstance().getMaterial("pants")
         ),
         std::vector<EngineMath::Vector3>(),
         5.0f,
-        MaterialRegistry::getInstance().get("red")
+        MaterialRegistry::getInstance().getMaterial("red")
     );
     robotPather_ = robotPather.get();
     addRootObject(std::move(robotPather));

@@ -43,13 +43,13 @@ Robot::Robot(const EngineMath::Transform& localTransform,
 
 void Robot::onStart() {
     if (skin_ == nullptr) {
-        skin_ = MaterialRegistry::getInstance().getOrCreate("null", EngineRender::Material());
+        skin_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
     if (shirt_ == nullptr) {
-        shirt_ = MaterialRegistry::getInstance().getOrCreate("null", EngineRender::Material());
+        shirt_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
     if (pants_ == nullptr) {
-        pants_ = MaterialRegistry::getInstance().getOrCreate("null", EngineRender::Material());
+        pants_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
 
     // Body

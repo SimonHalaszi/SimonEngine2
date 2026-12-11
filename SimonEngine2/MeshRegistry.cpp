@@ -821,218 +821,313 @@ namespace {
 	std::string makeObjKey(const std::string& filepath) {
 		return "SE2_MR_OBJ_" + filepath;
 	}
+
+	using MeshMap = std::unordered_map<std::string, EngineUtil::Mesh>;
+
+	const EngineUtil::Mesh* findMesh(const MeshMap& registry, const std::string& key) {
+		auto found = registry.find(key);
+		return found == registry.end() ? nullptr : &found->second;
+	}
+
+	const EngineUtil::Mesh* getMesh(const MeshMap& registry, const std::string& key) {
+		const EngineUtil::Mesh* mesh = findMesh(registry, key);
+
+		if (!mesh) {
+			std::cout << "MeshRegistry : No mesh registered with key " << key << std::endl;
+		}
+
+		return mesh;
+	}
+
+	template<typename Builder>
+	const EngineUtil::Mesh* createMesh(MeshMap& registry, const std::string& key, Builder build) {
+		if (findMesh(registry, key)) {
+			std::cout << "MeshRegistry : Key already registered: " << key << std::endl;
+			return nullptr;
+		}
+
+		auto inserted = registry.emplace(key, build());
+		return &inserted.first->second;
+	}
 }
 
-const EngineUtil::Mesh* MeshRegistry::getEdge() {
-	const std::string key = "SE2_MR_EDGE";
+// CPU primitive creation
 
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildEdge() });
-
-	std::cout << "MeshRegistry::getEdge : Edge created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createEdge() {
+	return createMesh(registry_, "SE2_MR_EDGE", [] { return buildEdge(); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getRectangularPrism() {
-	const std::string key = "SE2_MR_RPRISM";
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildRectangularPrism() });
-
-	std::cout << "MeshRegistry::getRectangularPrism : Rectangular Prism created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createRectangularPrism() {
+	return createMesh(registry_, "SE2_MR_RPRISM", [] { return buildRectangularPrism(); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getPlane(int subdivisions) {
-	if (subdivisions < minSubdivisions) {
-		subdivisions = minSubdivisions;
-	}
-
-	const std::string key = makePlaneKey(subdivisions);
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildPlane(subdivisions) });
-
-	std::cout << "MeshRegistry::getPlane : Plane created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createPlane(int subdivisions) {
+	subdivisions = std::max(subdivisions, minSubdivisions);
+	return createMesh(registry_, makePlaneKey(subdivisions), [=] { return buildPlane(subdivisions); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getCone(int slices) {
-	if (slices < minSlices) {
-		slices = minSlices;
-	}
-
-	const std::string key = makeConeKey(slices);
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildCone(slices) });
-
-	std::cout << "MeshRegistry::getCone : Cone created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createCone(int slices) {
+	slices = std::max(slices, minSlices);
+	return createMesh(registry_, makeConeKey(slices), [=] { return buildCone(slices); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getCylinder(int slices) {
-	if (slices < minSlices) {
-		slices = minSlices;
-	}
-
-	const std::string key = makeCylinderKey(slices);
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildCylinder(slices) });
-
-	std::cout << "MeshRegistry::getCylinder : Cylinder created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createCylinder(int slices) {
+	slices = std::max(slices, minSlices);
+	return createMesh(registry_, makeCylinderKey(slices), [=] { return buildCylinder(slices); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getEllipsoid(int slices, int stacks) {
-	if (slices < minSlices) {
-		slices = minSlices;
-	}
-	if (stacks < minStacks) {
-		stacks = minStacks;
-	}
-
-	const std::string key = makeEllipsoidKey(slices, stacks);
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildEllipsoid(slices, stacks) });
-
-	std::cout << "MeshRegistry::getEllipsoid : Ellipsoid created with key " << key << std::endl;
-
-	return &inserted.first->second;
+const EngineUtil::Mesh* MeshRegistry::createEllipsoid(int slices, int stacks) {
+	slices = std::max(slices, minSlices);
+	stacks = std::max(stacks, minStacks);
+	return createMesh(registry_, makeEllipsoidKey(slices, stacks), [=] { return buildEllipsoid(slices, stacks); });
 }
 
-const EngineUtil::Mesh* MeshRegistry::getDotObj(const std::string& filepath) {
+// CPU primitive lookup
+
+const EngineUtil::Mesh* MeshRegistry::getEdge() const {
+	return getMesh(registry_, "SE2_MR_EDGE");
+}
+
+const EngineUtil::Mesh* MeshRegistry::getRectangularPrism() const {
+	return getMesh(registry_, "SE2_MR_RPRISM");
+}
+
+const EngineUtil::Mesh* MeshRegistry::getPlane(int subdivisions) const {
+	return getMesh(registry_, makePlaneKey(std::max(subdivisions, minSubdivisions)));
+}
+
+const EngineUtil::Mesh* MeshRegistry::getCone(int slices) const {
+	return getMesh(registry_, makeConeKey(std::max(slices, minSlices)));
+}
+
+const EngineUtil::Mesh* MeshRegistry::getCylinder(int slices) const {
+	return getMesh(registry_, makeCylinderKey(std::max(slices, minSlices)));
+}
+
+const EngineUtil::Mesh* MeshRegistry::getEllipsoid(int slices, int stacks) const {
+	return getMesh(registry_, makeEllipsoidKey(std::max(slices, minSlices), std::max(stacks, minStacks)));
+}
+
+// CPU primitive lazy creation
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreateEdge() {
+	const EngineUtil::Mesh* mesh = findMesh(registry_, "SE2_MR_EDGE");
+	return mesh ? mesh : createEdge();
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreateRectangularPrism() {
+	const EngineUtil::Mesh* mesh = findMesh(registry_, "SE2_MR_RPRISM");
+	return mesh ? mesh : createRectangularPrism();
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreatePlane(int subdivisions) {
+	subdivisions = std::max(subdivisions, minSubdivisions);
+	const EngineUtil::Mesh* mesh = findMesh(registry_, makePlaneKey(subdivisions));
+	return mesh ? mesh : createPlane(subdivisions);
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreateCone(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = findMesh(registry_, makeConeKey(slices));
+	return mesh ? mesh : createCone(slices);
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreateCylinder(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = findMesh(registry_, makeCylinderKey(slices));
+	return mesh ? mesh : createCylinder(slices);
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrCreateEllipsoid(int slices, int stacks) {
+	slices = std::max(slices, minSlices);
+	stacks = std::max(stacks, minStacks);
+	const EngineUtil::Mesh* mesh = findMesh(registry_, makeEllipsoidKey(slices, stacks));
+	return mesh ? mesh : createEllipsoid(slices, stacks);
+}
+
+// CPU OBJ meshes
+
+const EngineUtil::Mesh* MeshRegistry::loadObj(const std::string& filepath, const std::string& key) {
 	if (filepath.empty()) {
-		throw std::invalid_argument("MeshRegistry::getDotObj: filepath cannot be empty");
+		throw std::invalid_argument("MeshRegistry::loadObj: filepath cannot be empty");
 	}
 
-	const std::string key = makeObjKey(filepath);
-
-	auto found = registry_.find(key);
-	if (found != registry_.end()) {
-		return &found->second;
-	}
-
-	auto inserted = registry_.insert({ key, buildDotObj(filepath) });
-
-	std::cout << "MeshRegistry::getDotObj : Obj mesh created with from file path " << filepath << std::endl;
-
-	return &inserted.first->second;
+	const std::string objKey = makeObjKey(key.empty() ? filepath : key);
+	return createMesh(registry_, objKey, [&] { return buildDotObj(filepath); });
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUMesh(const std::string& key) {
-	auto found = GPURegistry_.find(key);
-	if (found == GPURegistry_.end()) {
+const EngineUtil::Mesh* MeshRegistry::getObj(const std::string& key) const {
+	return getMesh(registry_, makeObjKey(key));
+}
+
+const EngineUtil::Mesh* MeshRegistry::getOrLoadObj(const std::string& filepath, const std::string& key) {
+	if (filepath.empty()) {
+		throw std::invalid_argument("MeshRegistry::getOrLoadObj: filepath cannot be empty");
+	}
+
+	const std::string objKey = makeObjKey(key.empty() ? filepath : key);
+	const EngineUtil::Mesh* mesh = findMesh(registry_, objKey);
+	return mesh ? mesh : loadObj(filepath, key);
+}
+
+// General GPU mesh operations
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUMesh(const std::string& key, const EngineUtil::Mesh& cpuMesh) {
+	if (GPURegistry_.find(key) != GPURegistry_.end()) {
+		std::cout << "MeshRegistry::createGPUMesh : Key already registered: " << key << std::endl;
 		return nullptr;
-	}
-	return found->second.get();
-}
-
-const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUMesh(const std::string& key, const EngineUtil::Mesh& cpuMesh) {
-	auto found = GPURegistry_.find(key);
-	if (found != GPURegistry_.end()) {
-		return found->second.get();
 	}
 
 	auto gpuMesh = std::make_unique<EngineRender::GPUMesh>();
 	EngineRender::upload(cpuMesh, *gpuMesh);
 
-	EngineRender::GPUMesh* rawPtr = gpuMesh.get();
-	GPURegistry_.emplace(key, std::move(gpuMesh));
-
-	std::cout << "MeshRegistry::getOrCreateGPUMesh : Created GPU mesh with key " << key << std::endl;
-
-	return rawPtr;
+	auto inserted = GPURegistry_.emplace(key, std::move(gpuMesh));
+	return inserted.first->second.get();
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUEdge() {
-	const std::string key = "SE2_MR_EDGE";
-	return getOrCreateGPUMesh(key, *getEdge());
-}
+const EngineRender::GPUMesh* MeshRegistry::getGPUMesh(const std::string& key) const {
+	auto found = GPURegistry_.find(key);
 
-const EngineRender::GPUMesh* MeshRegistry::getGPURectangularPrism() {
-	const std::string key = "SE2_MR_RPRISM";
-	return getOrCreateGPUMesh(key, *getRectangularPrism());
-}
-
-const EngineRender::GPUMesh* MeshRegistry::getGPUPlane(int subdivisions) {
-	if (subdivisions < minSubdivisions) {
-		subdivisions = minSubdivisions;
+	if (found == GPURegistry_.end()) {
+		std::cout << "MeshRegistry::getGPUMesh : No GPU mesh registered with key " << key << std::endl;
+		return nullptr;
 	}
-	const std::string key = makePlaneKey(subdivisions);
-	return getOrCreateGPUMesh(key, *getPlane(subdivisions));
+
+	return found->second.get();
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUCone(int slices) {
-	if (slices < minSlices) {
-		slices = minSlices;
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUMesh(const std::string& key, const EngineUtil::Mesh& cpuMesh) {
+	auto found = GPURegistry_.find(key);
+
+	if (found != GPURegistry_.end()) {
+		return found->second.get();
 	}
-	const std::string key = makeConeKey(slices);
-	return getOrCreateGPUMesh(key, *getCone(slices));
+
+	return createGPUMesh(key, cpuMesh);
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUCylinder(int slices) {
-	if (slices < minSlices) {
-		slices = minSlices;
-	}
-	const std::string key = makeCylinderKey(slices);
-	return getOrCreateGPUMesh(key, *getCylinder(slices));
+// GPU primitive creation: the CPU mesh must already exist.
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUEdge() {
+	const EngineUtil::Mesh* mesh = getEdge();
+	return mesh ? createGPUMesh("SE2_MR_EDGE", *mesh) : nullptr;
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUEllipsoid(int slices, int stacks) {
-	if (slices < minSlices) {
-		slices = minSlices;
-	}
-	if (stacks < minStacks) {
-		stacks = minStacks;
-	}
-	const std::string key = makeEllipsoidKey(slices, stacks);
-	return getOrCreateGPUMesh(key, *getEllipsoid(slices, stacks));
+const EngineRender::GPUMesh* MeshRegistry::createGPURectangularPrism() {
+	const EngineUtil::Mesh* mesh = getRectangularPrism();
+	return mesh ? createGPUMesh("SE2_MR_RPRISM", *mesh) : nullptr;
 }
 
-const EngineRender::GPUMesh* MeshRegistry::getGPUDotObj(const std::string& filepath) {
-	if (filepath.empty()) {
-		throw std::invalid_argument("MeshRegistry::getGPUDotObj: filepath cannot be empty");
-	}
-	const std::string key = makeObjKey(filepath);
-	return getOrCreateGPUMesh(key, *getDotObj(filepath));
+const EngineRender::GPUMesh* MeshRegistry::createGPUPlane(int subdivisions) {
+	subdivisions = std::max(subdivisions, minSubdivisions);
+	const EngineUtil::Mesh* mesh = getPlane(subdivisions);
+	return mesh ? createGPUMesh(makePlaneKey(subdivisions), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUCone(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = getCone(slices);
+	return mesh ? createGPUMesh(makeConeKey(slices), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUCylinder(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = getCylinder(slices);
+	return mesh ? createGPUMesh(makeCylinderKey(slices), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUEllipsoid(int slices, int stacks) {
+	slices = std::max(slices, minSlices);
+	stacks = std::max(stacks, minStacks);
+	const EngineUtil::Mesh* mesh = getEllipsoid(slices, stacks);
+	return mesh ? createGPUMesh(makeEllipsoidKey(slices, stacks), *mesh) : nullptr;
+}
+
+// GPU primitive lookup
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUEdge() const {
+	return getGPUMesh("SE2_MR_EDGE");
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPURectangularPrism() const {
+	return getGPUMesh("SE2_MR_RPRISM");
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUPlane(int subdivisions) const {
+	return getGPUMesh(makePlaneKey(std::max(subdivisions, minSubdivisions)));
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUCone(int slices) const {
+	return getGPUMesh(makeConeKey(std::max(slices, minSlices)));
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUCylinder(int slices) const {
+	return getGPUMesh(makeCylinderKey(std::max(slices, minSlices)));
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUEllipsoid(int slices, int stacks) const {
+	return getGPUMesh(makeEllipsoidKey(std::max(slices, minSlices), std::max(stacks, minStacks)));
+}
+
+// GPU primitive lazy creation
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUEdge() {
+	const EngineUtil::Mesh* mesh = getOrCreateEdge();
+	return mesh ? getOrCreateGPUMesh("SE2_MR_EDGE", *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPURectangularPrism() {
+	const EngineUtil::Mesh* mesh = getOrCreateRectangularPrism();
+	return mesh ? getOrCreateGPUMesh("SE2_MR_RPRISM", *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUPlane(int subdivisions) {
+	subdivisions = std::max(subdivisions, minSubdivisions);
+	const EngineUtil::Mesh* mesh = getOrCreatePlane(subdivisions);
+	return mesh ? getOrCreateGPUMesh(makePlaneKey(subdivisions), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUCone(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = getOrCreateCone(slices);
+	return mesh ? getOrCreateGPUMesh(makeConeKey(slices), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUCylinder(int slices) {
+	slices = std::max(slices, minSlices);
+	const EngineUtil::Mesh* mesh = getOrCreateCylinder(slices);
+	return mesh ? getOrCreateGPUMesh(makeCylinderKey(slices), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrCreateGPUEllipsoid(int slices, int stacks) {
+	slices = std::max(slices, minSlices);
+	stacks = std::max(stacks, minStacks);
+	const EngineUtil::Mesh* mesh = getOrCreateEllipsoid(slices, stacks);
+	return mesh ? getOrCreateGPUMesh(makeEllipsoidKey(slices, stacks), *mesh) : nullptr;
+}
+
+// GPU OBJ meshes
+
+const EngineRender::GPUMesh* MeshRegistry::createGPUObj(const std::string& key) {
+	const EngineUtil::Mesh* mesh = getObj(key);
+	return mesh ? createGPUMesh(makeObjKey(key), *mesh) : nullptr;
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getGPUObj(const std::string& key) const {
+	return getGPUMesh(makeObjKey(key));
+}
+
+const EngineRender::GPUMesh* MeshRegistry::getOrLoadGPUObj(const std::string& filepath, const std::string& key) {
+	const EngineUtil::Mesh* mesh = getOrLoadObj(filepath, key);
+	const std::string objKey = makeObjKey(key.empty() ? filepath : key);
+	return mesh ? getOrCreateGPUMesh(objKey, *mesh) : nullptr;
 }
 
 void MeshRegistry::clear() {
 	for (auto& kv : GPURegistry_) {
 		kv.second->release();
 	}
+
 	GPURegistry_.clear();
 	registry_.clear();
 }
