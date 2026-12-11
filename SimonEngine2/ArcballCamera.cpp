@@ -6,6 +6,7 @@
 
 #include "Engine.hpp"
 #include "InputManager.hpp"
+#include "SoundManager.hpp"
 
 namespace {
     constexpr float rotationSpeed = 0.005f;
@@ -99,7 +100,20 @@ void ArcballCamera::applyCamera() {
     updateWorldTransform();
 
     EngineMath::Transform cameraTransform = getWorldTransform();
-    cameraTransform.position_ += cameraTransform.rotation_.rotate(EngineMath::Vector3(0.0f, 0.0f, distance_));
+    cameraTransform.position_ += cameraTransform.rotation_.rotate(
+        EngineMath::Vector3(0.0f, 0.0f, distance_)
+    );
 
     scene->getCamera().setTransform(cameraTransform);
+
+    const EngineMath::Vector3 forward = cameraTransform.rotation_.rotate(
+        EngineMath::Vector3(0.0f, 0.0f, -1.0f)
+    );
+    const EngineMath::Vector3 up = cameraTransform.rotation_.rotate(
+        EngineMath::Vector3(0.0f, 1.0f, 0.0f)
+    );
+
+    SoundManager& sound = SoundManager::getInstance();
+    sound.setListenerPosition(cameraTransform.position_);
+    sound.setListenerOrientation(forward, up);
 }

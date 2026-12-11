@@ -8,6 +8,7 @@
 #include "MaterialRegistry.hpp"
 #include "MeshRegistry.hpp"
 #include "TextureRegistry.hpp"
+#include "SoundManager.hpp"
 
 void Scene::addRootObject(std::unique_ptr<Object> object) {
 	if (!object) {
@@ -43,7 +44,8 @@ void Scene::sceneDeInit() {
 	Renderer::getInstance().clear();
 	MaterialRegistry::getInstance().clear();
 	MeshRegistry::getInstance().clear();
-	TextureRegistry::getInstance().clearRegistry();
+	TextureRegistry::getInstance().clear();
+	SoundManager::getInstance().clear();
 }
 
 void Scene::sceneSubmit() const {

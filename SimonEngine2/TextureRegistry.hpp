@@ -22,7 +22,7 @@ class TextureRegistry {
 
 		GLuint loadCubeMap(const std::string& exrFilepath, float rotationDegrees = 0.0f, float exposure = 1.0f);
 
-		void clearRegistry();
+		void clear();
 
 		GLuint getTextureID(std::string filepath) const;
 

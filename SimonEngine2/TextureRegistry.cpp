@@ -301,7 +301,7 @@ GLuint TextureRegistry::getTextureID(std::string filepath) const {
 	}
 }
 
-void TextureRegistry::clearRegistry() {
+void TextureRegistry::clear() {
 	for (auto& pair : textureMap_) {
 		glDeleteTextures(1, &pair.second);
 	}

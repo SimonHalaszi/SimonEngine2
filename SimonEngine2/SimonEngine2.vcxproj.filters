@@ -204,6 +204,9 @@
     <ClCompile Include="Skybox.cpp">
       <Filter>Source Files\Objects\Environmental</Filter>
     </ClCompile>
+    <ClCompile Include="SoundManager.cpp">
+      <Filter>Source Files\Managers</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine.hpp">
@@ -313,6 +316,9 @@
     </ClInclude>
     <ClInclude Include="Skybox.hpp">
       <Filter>Header Files\Objects\Environmental</Filter>
+    </ClInclude>
+    <ClInclude Include="SoundManager.hpp">
+      <Filter>Header Files\Managers</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>
