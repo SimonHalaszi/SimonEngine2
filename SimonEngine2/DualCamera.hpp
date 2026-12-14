@@ -3,6 +3,8 @@
 
 #include "Object.hpp"
 
+class ObjMesh;
+
 class DualCamera : public Object {
 	public:
 		DualCamera() = default;
@@ -11,6 +13,7 @@ class DualCamera : public Object {
 		void onStart() override final;
 		void update() override final;
 		void draw() const override final;
+		void submitShadow() const;
 
 	private:
 		void applyCameras();
@@ -21,12 +24,12 @@ class DualCamera : public Object {
 		float orbitDistance_ = 14.0f;
 		float orbitYaw_ = 0.0f;
 		float orbitPitch_ = -EngineMath::PI / 4.0f;
-		Object* orbitMesh_ = nullptr;
+		ObjMesh* orbitMesh_ = nullptr;
 
 		EngineMath::Vector3 flyPosition_ = { 5.0f, 5.0f, 5.0f };
 		float flyYaw_ = EngineMath::PI / 4.0f;
 		float flyPitch_ = -EngineMath::PI / 4.0f;
-		Object* flyMesh_ = nullptr;
+		ObjMesh* flyMesh_ = nullptr;
 
 		float flySpeed_ = 5.0f;
 };

@@ -39,6 +39,7 @@ void ArcballCamera::onStart() {
 
 void ArcballCamera::update() {
     const InputManager& input = InputManager::getInstance();
+
     const float dx = static_cast<float>(input.mouseDeltaX());
     const float dy = static_cast<float>(input.mouseDeltaY());
     const bool shiftDown = input.isSpecialKeyDown(mapSpecialKey(GLUT_KEY_SHIFT_L)) || input.isSpecialKeyDown(mapSpecialKey(GLUT_KEY_SHIFT_R));

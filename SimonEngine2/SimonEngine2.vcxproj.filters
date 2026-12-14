@@ -207,6 +207,9 @@
     <ClCompile Include="DualCamera.cpp">
       <Filter>Source Files\Objects\Custom</Filter>
     </ClCompile>
+    <ClCompile Include="Shadow.cpp">
+      <Filter>Source Files\Objects\Environmental</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine.hpp">

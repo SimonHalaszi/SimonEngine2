@@ -144,7 +144,9 @@ void Robot::onStart() {
 }
 
 void Robot::update() {
-    if (InputManager::getInstance().isPressed('a')) {
+    const InputManager& input = InputManager::getInstance();
+
+    if (input.isPressed('a')) {
         toggleAnimation();
     }
 

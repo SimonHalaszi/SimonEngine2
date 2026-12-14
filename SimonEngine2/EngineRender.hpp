@@ -123,6 +123,19 @@ namespace EngineRender {
 		float outerConeCos_ = 1.0f;
 	};
 
+	struct ShadowSettings {
+		int mapSize_ = 2048;
+
+		EngineMath::Vector3 center_ = {};
+		float halfExtent_ = 75.0f;
+		float lightDistance_ = 100.0f;
+		float near_ = 0.1f;
+		float far_ = 200.0f;
+
+		float slopeBias_ = 0.003f;
+		float minBias_ = 0.001f;
+	};
+
 	struct CubeMapData {
 		EngineMath::Vector3 position_;
 		GLuint textureID_ = 0;

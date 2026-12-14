@@ -18,6 +18,14 @@ void Primitive::setMaterial(const EngineRender::Material* material) {
 	material_ = material;
 }
 
+void Primitive::submitShadow() const {
+	if (!isAlive() || !isActive() || GPUMesh_ == nullptr) {
+		return;
+	}
+
+	Renderer::getInstance().submitShadowMesh(*GPUMesh_, getWorldMatrix());
+}
+
 void Primitive::onStart() {
 	if (material_ == nullptr) {
 		material_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
@@ -50,10 +58,12 @@ void Primitive::draw() const {
 }
 
 void Primitive::update() {
-    if (InputManager::getInstance().isPressed('1')) {
+	const InputManager& input = InputManager::getInstance();
+
+    if (input.isPressed('1')) {
         drawAsSolid_ = false;
     }
-    if (InputManager::getInstance().isPressed('2')) {
+    if (input.isPressed('2')) {
         drawAsSolid_ = true;
     }
 }

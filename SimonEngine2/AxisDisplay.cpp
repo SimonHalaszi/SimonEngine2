@@ -87,7 +87,9 @@ void AxisDisplay::onStart() {
 }
 
 void AxisDisplay::update() {
-    if (InputManager::getInstance().isPressed('3')) {
+    const InputManager& input = InputManager::getInstance();
+
+    if (input.isPressed('3')) {
         toggleDrawing();
     }
 }

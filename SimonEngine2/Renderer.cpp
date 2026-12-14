@@ -50,6 +50,11 @@ GLuint Renderer::loadShader(const std::string& vertPath, const std::string& frag
 		program.hasCubeMapLocation_ = glGetUniformLocation(program.id_, "uHasCubeMap");
 		program.ambientColorLocation_ = glGetUniformLocation(program.id_, "uAmbientColor");
 		program.ambientIntensityLocation_ = glGetUniformLocation(program.id_, "uAmbientIntensity");
+		program.shadowMapLocation_ = glGetUniformLocation(program.id_, "uShadowMap");
+		program.hasShadowMapLocation_ = glGetUniformLocation(program.id_, "uHasShadowMap");
+		program.lightViewProjectionLocation_ = glGetUniformLocation(program.id_, "uLightViewProjection");
+		program.shadowSlopeBiasLocation_ = glGetUniformLocation(program.id_, "uShadowSlopeBias");
+		program.shadowMinBiasLocation_ = glGetUniformLocation(program.id_, "uShadowMinBias");
 
 		program.directionalLightCountLocation_ = glGetUniformLocation(program.id_, "uDirectionalLightCount");
 		for (int i = 0; i < maxDirectionalLights_; ++i) {
@@ -126,11 +131,7 @@ GLuint Renderer::getOrLoadShader(const std::string& vertPath, const std::string&
 	return loadShader(vertPath, fragPath, key);
 }
 
-bool Renderer::beginPass(
-	const Camera& camera, 
-	int x, int y, int width, int height, float time, 
-	const EngineUtil::ColorRGB& ambientColor, float ambientIntensity
-) {
+bool Renderer::beginPass(const Camera& camera, int x, int y, int width, int height, float time, const EngineUtil::ColorRGB& ambientColor, float ambientIntensity) {
 	if (passActive_) {
 		throw std::logic_error("Renderer::beginPass: a pass is already active");
 	}
@@ -166,6 +167,9 @@ bool Renderer::beginPass(
 
 	lights_.clear();
 	cubeMaps_.clear();
+	shadowSubmitted_ = false;
+	shadowMapReady_ = false;
+
 	resetBindingCache();
 	passActive_ = true;
 	passCamera_ = &camera;
@@ -179,7 +183,7 @@ void Renderer::endPass() {
 	glBindVertexArray(0);
 	glUseProgram(0);
 
-	for (GLuint unit = 0; unit < 4; ++unit) {
+	for (GLuint unit = 0; unit < 6; ++unit) {
 		glBindSampler(unit, 0);
 		glActiveTexture(GL_TEXTURE0 + unit);
 		glBindTexture(GL_TEXTURE_2D, 0);
@@ -187,7 +191,6 @@ void Renderer::endPass() {
 
 	glActiveTexture(GL_TEXTURE4);
 	glBindTexture(GL_TEXTURE_CUBE_MAP, 0);
-	glBindSampler(4, 0);
 	glActiveTexture(GL_TEXTURE0);
 
 	resetBindingCache();
@@ -251,6 +254,7 @@ void Renderer::drawMesh(const EngineRender::GPUMesh& mesh, const EngineRender::M
 		}
 
 		uploadLights(program);
+		uploadShadow(program);
 
 		boundProgram_ = program.id_;
 	}
@@ -360,13 +364,23 @@ void Renderer::submitMesh(const EngineRender::GPUMesh& mesh, const EngineRender:
 	drawQueue_.push_back({ &mesh, &material, model, mode });
 }
 
+void Renderer::submitShadowMesh(const EngineRender::GPUMesh& mesh, const EngineMath::Matrix4& model) {
+	if (!passActive_) {
+		throw std::logic_error("Renderer::submitShadowMesh: no active render pass");
+	}
+
+	drawQueue_.push_back({ &mesh, nullptr, model, DrawMode::Solid, true });
+}
+
 void Renderer::drawScene() {
 	if (!passActive_) {
 		throw std::logic_error("Renderer::drawScene: no active render pass");
 	}
 
 	for (const DrawCommand& command : drawQueue_) {
-		drawMesh(*command.mesh_, *command.material_, command.model_, command.mode_);
+		if (!command.shadowOnly_) {
+			drawMesh(*command.mesh_, *command.material_, command.model_, command.mode_);
+		}
 	}
 
 	if (skyboxTexture_ != 0) {
@@ -386,6 +400,19 @@ void Renderer::submitSkybox(GLuint textureID) {
 	}
 
 	skyboxTexture_ = textureID;
+}
+
+void Renderer::submitShadow(const EngineRender::ShadowSettings& settings) {
+	if (!passActive_) {
+		throw std::logic_error("Renderer::submitShadow: no active render pass");
+	}
+
+	if (shadowSubmitted_) {
+		throw std::logic_error("Renderer::submitShadow: shadow settings already submitted");
+	}
+
+	shadowSettings_ = settings;
+	shadowSubmitted_ = true;
 }
 
 void Renderer::drawSkybox(GLuint textureID) {
@@ -449,6 +476,279 @@ void Renderer::drawSkybox(GLuint textureID) {
 	glUseProgram(0);
 	glActiveTexture(GL_TEXTURE0);
 	resetBindingCache();
+}
+
+void Renderer::renderShadows() {
+	if (!passActive_) {
+		throw std::logic_error("Renderer::renderShadows: no active render pass");
+	}
+
+	shadowMapReady_ = false;
+
+	if (!shadowSubmitted_) {
+		return;
+	}
+
+	const EngineRender::LightData* directionalLight = nullptr;
+
+	for (const EngineRender::LightData& light : lights_) {
+		if (light.type_ != EngineRender::LightType::Directional) {
+			continue;
+		}
+
+		if (directionalLight) {
+			throw std::runtime_error("Renderer::renderShadows: only one directional light is supported");
+		}
+
+		directionalLight = &light;
+	}
+
+	if (!directionalLight) {
+		return;
+	}
+
+	const EngineMath::Vector3 forward = directionalLight->direction_.normalized();
+	const EngineMath::Vector3 center = shadowSettings_.center_;
+	const EngineMath::Vector3 eye = center - forward * shadowSettings_.lightDistance_;
+	const EngineMath::Vector3 up = std::abs(forward.y_) > 0.99f
+		? EngineMath::Vector3(0.0f, 0.0f, 1.0f)
+		: EngineMath::Vector3(0.0f, 1.0f, 0.0f);
+
+	const float extent = shadowSettings_.halfExtent_;
+	const EngineMath::Matrix4 projection = EngineMath::Matrix4::orthographic(
+		-extent, extent, -extent, extent, shadowSettings_.near_, shadowSettings_.far_
+	);
+	lightViewProjection_ = projection * EngineMath::Matrix4::lookAt(eye, center, up);
+
+	getOrLoadShader("../Shaders/Shadow.vert", "../Shaders/Shadow.frag");
+	const ShaderProgram& program = programRegistry_.at(makeShaderKey("../Shaders/Shadow.vert", "../Shaders/Shadow.frag"));
+
+	GLenum error = glGetError();
+	if (error != GL_NO_ERROR) {
+		throw std::runtime_error("Renderer::renderShadows: existing OpenGL error: " + std::to_string(error));
+	}
+
+	if (shadowFramebuffer_ != 0 && shadowMapSize_ != shadowSettings_.mapSize_) {
+		releaseShadowMap();
+	}
+
+	if (shadowFramebuffer_ == 0) {
+		createShadowMap();
+	}
+
+	GLint previousDrawFramebuffer = 0;
+	GLint previousReadFramebuffer = 0;
+	GLint previousViewport[4] = {};
+	GLint previousDepthFunction = 0;
+	GLboolean previousDepthMask = GL_TRUE;
+
+	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDrawFramebuffer);
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFramebuffer);
+	glGetIntegerv(GL_VIEWPORT, previousViewport);
+	glGetIntegerv(GL_DEPTH_FUNC, &previousDepthFunction);
+	glGetBooleanv(GL_DEPTH_WRITEMASK, &previousDepthMask);
+
+	const GLboolean depthWasEnabled = glIsEnabled(GL_DEPTH_TEST);
+	const GLboolean cullingWasEnabled = glIsEnabled(GL_CULL_FACE);
+	const GLboolean scissorWasEnabled = glIsEnabled(GL_SCISSOR_TEST);
+
+	auto restoreState = [&] {
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDrawFramebuffer));
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousReadFramebuffer));
+		glViewport(previousViewport[0], previousViewport[1], previousViewport[2], previousViewport[3]);
+		glDepthFunc(static_cast<GLenum>(previousDepthFunction));
+		glDepthMask(previousDepthMask);
+
+		if (depthWasEnabled) {
+			glEnable(GL_DEPTH_TEST);
+		}
+		else {
+			glDisable(GL_DEPTH_TEST);
+		}
+
+		if (cullingWasEnabled) {
+			glEnable(GL_CULL_FACE);
+		}
+		else {
+			glDisable(GL_CULL_FACE);
+		}
+
+		if (scissorWasEnabled) {
+			glEnable(GL_SCISSOR_TEST);
+		}
+		else {
+			glDisable(GL_SCISSOR_TEST);
+		}
+
+		glBindVertexArray(0);
+		glUseProgram(0);
+		resetBindingCache();
+		};
+
+	try {
+		glBindFramebuffer(GL_FRAMEBUFFER, shadowFramebuffer_);
+		glViewport(0, 0, shadowMapSize_, shadowMapSize_);
+		glDisable(GL_SCISSOR_TEST);
+		glDisable(GL_CULL_FACE);
+		glEnable(GL_DEPTH_TEST);
+		glDepthFunc(GL_LESS);
+		glDepthMask(GL_TRUE);
+
+		const GLfloat clearDepth = 1.0f;
+		glClearBufferfv(GL_DEPTH, 0, &clearDepth);
+
+		glUseProgram(program.id_);
+		glUniformMatrix4fv(program.viewProjLocation_, 1, GL_FALSE, lightViewProjection_.data());
+
+		for (const DrawCommand& command : drawQueue_) {
+			if (command.mode_ != DrawMode::Solid) {
+				continue;
+			}
+
+			const EngineRender::GPUMesh& mesh = *command.mesh_;
+
+			if (mesh.vao_ == 0 || mesh.faceIndexBuffer_ == 0 || mesh.faceIndexCount_ <= 0) {
+				continue;
+			}
+
+			glUniformMatrix4fv(program.modelLocation_, 1, GL_FALSE, command.model_.data());
+			glBindVertexArray(mesh.vao_);
+			glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.faceIndexBuffer_);
+			glDrawElements(GL_TRIANGLES, mesh.faceIndexCount_, GL_UNSIGNED_INT, nullptr);
+		}
+
+		error = glGetError();
+		if (error != GL_NO_ERROR) {
+			throw std::runtime_error("Renderer::renderShadows: OpenGL error: " + std::to_string(error));
+		}
+	}
+	catch (...) {
+		restoreState();
+		throw;
+	}
+
+	restoreState();
+	error = glGetError();
+	if (error != GL_NO_ERROR) {
+		throw std::runtime_error("Renderer::renderShadows: OpenGL error while restoring state: " + std::to_string(error));
+	}
+
+	shadowMapReady_ = true;
+}
+
+void Renderer::createShadowMap() {
+	if (shadowFramebuffer_ != 0 || shadowDepthTexture_ != 0) {
+		throw std::logic_error("Renderer::createShadowMap: shadow map already created");
+	}
+
+	GLenum error = glGetError();
+	if (error != GL_NO_ERROR) {
+		throw std::runtime_error("Renderer::createShadowMap: existing OpenGL error: " + std::to_string(error));
+	}
+
+	const int size = shadowSettings_.mapSize_;
+	GLint maxTextureSize = 0;
+	GLint maxViewportSize[2] = {};
+
+	glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTextureSize);
+	glGetIntegerv(GL_MAX_VIEWPORT_DIMS, maxViewportSize);
+
+	error = glGetError();
+	if (error != GL_NO_ERROR) {
+		throw std::runtime_error("Renderer::createShadowMap: failed to query limits: " + std::to_string(error));
+	}
+
+	if (size <= 0 || size > maxTextureSize || size > maxViewportSize[0] || size > maxViewportSize[1]) {
+		throw std::invalid_argument("Renderer::createShadowMap: map size exceeds OpenGL limits or is not positive");
+	}
+
+	GLint previousTexture = 0;
+	GLint previousActiveTexture = GL_TEXTURE0;
+	GLint previousDrawFramebuffer = 0;
+	GLint previousReadFramebuffer = 0;
+
+	glGetIntegerv(GL_ACTIVE_TEXTURE, &previousActiveTexture);
+	glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &previousDrawFramebuffer);
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &previousReadFramebuffer);
+	glActiveTexture(GL_TEXTURE0);
+	glGetIntegerv(GL_TEXTURE_BINDING_2D, &previousTexture);
+
+	auto restoreBindings = [&] {
+		glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(previousTexture));
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(previousDrawFramebuffer));
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(previousReadFramebuffer));
+		glActiveTexture(static_cast<GLenum>(previousActiveTexture));
+		};
+
+	GLuint texture = 0;
+	GLuint framebuffer = 0;
+
+	glGenTextures(1, &texture);
+	glGenFramebuffers(1, &framebuffer);
+
+	error = glGetError();
+	if (error != GL_NO_ERROR || texture == 0 || framebuffer == 0) {
+		if (texture != 0) {
+			glDeleteTextures(1, &texture);
+		}
+		if (framebuffer != 0) {
+			glDeleteFramebuffers(1, &framebuffer);
+		}
+
+		restoreBindings();
+		throw std::runtime_error("Renderer::createShadowMap: failed to create resources; OpenGL error: " + std::to_string(error));
+	}
+
+	glBindTexture(GL_TEXTURE_2D, texture);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, size, size, 0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+
+	const GLfloat borderColor[] = { 1.0f, 1.0f, 1.0f, 1.0f };
+	glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, borderColor);
+
+	glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, texture, 0);
+	glDrawBuffer(GL_NONE);
+	glReadBuffer(GL_NONE);
+
+	const GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+	error = glGetError();
+
+	restoreBindings();
+	const GLenum restoreError = glGetError();
+
+	if (error != GL_NO_ERROR || restoreError != GL_NO_ERROR || status != GL_FRAMEBUFFER_COMPLETE) {
+		glDeleteTextures(1, &texture);
+		glDeleteFramebuffers(1, &framebuffer);
+
+		throw std::runtime_error(
+			"Renderer::createShadowMap: setup failed; framebuffer status: " + std::to_string(status) +
+			", OpenGL errors: " + std::to_string(error) + ", " + std::to_string(restoreError)
+		);
+	}
+
+	shadowDepthTexture_ = texture;
+	shadowFramebuffer_ = framebuffer;
+	shadowMapSize_ = size;
+}
+
+void Renderer::releaseShadowMap() {
+	if (shadowFramebuffer_ != 0) {
+		glDeleteFramebuffers(1, &shadowFramebuffer_);
+		shadowFramebuffer_ = 0;
+	}
+
+	if (shadowDepthTexture_ != 0) {
+		glDeleteTextures(1, &shadowDepthTexture_);
+		shadowDepthTexture_ = 0;
+	}
+
+	shadowMapSize_ = 0;
 }
 
 void Renderer::uploadLights(const ShaderProgram& program) const {
@@ -527,6 +827,33 @@ void Renderer::uploadLights(const ShaderProgram& program) const {
 	}
 	if (hasSpotLights) {
 		glUniform1i(program.spotLightCountLocation_, spotLightCount);
+	}
+}
+
+void Renderer::uploadShadow(const ShaderProgram& program) const {
+	if (program.hasShadowMapLocation_ != -1) {
+		glUniform1i(program.hasShadowMapLocation_, shadowMapReady_ ? GL_TRUE : GL_FALSE);
+	}
+
+	if (program.lightViewProjectionLocation_ != -1) {
+		glUniformMatrix4fv(program.lightViewProjectionLocation_, 1, GL_FALSE, lightViewProjection_.data());
+	}
+
+	if (program.shadowSlopeBiasLocation_ != -1) {
+		glUniform1f(program.shadowSlopeBiasLocation_, shadowSettings_.slopeBias_);
+	}
+
+	if (program.shadowMinBiasLocation_ != -1) {
+		glUniform1f(program.shadowMinBiasLocation_, shadowSettings_.minBias_);
+	}
+
+	if (program.shadowMapLocation_ != -1) {
+		glUniform1i(program.shadowMapLocation_, 5);
+
+		glActiveTexture(GL_TEXTURE5);
+		glBindTexture(GL_TEXTURE_2D, shadowMapReady_ ? shadowDepthTexture_ : 0);
+		glBindSampler(5, 0);
+		glActiveTexture(GL_TEXTURE0);
 	}
 }
 
@@ -611,6 +938,8 @@ void Renderer::clear() {
 	glUseProgram(0);
 	glBindSampler(0, 0);
 
+	releaseShadowMap();
+
 	for (const auto& entry : programRegistry_) {
 		glDeleteProgram(entry.second.id_);
 	}
@@ -622,7 +951,9 @@ void Renderer::clear() {
 	samplerRegistry_.clear();
 
 	resetBindingCache();
+	passCamera_ = nullptr;
 	passActive_ = false;
+	shadowMapReady_ = false;
 }
 
 void Renderer::submitLight(const EngineRender::LightData& light) {

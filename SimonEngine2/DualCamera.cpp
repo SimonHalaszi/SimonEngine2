@@ -55,8 +55,11 @@ void DualCamera::onStart() {
 void DualCamera::update() {
 	const InputManager& input = InputManager::getInstance();
 
-	if (input.isPressed('c') || input.isPressed('C')) {
-		controllingCorner_ = !controllingCorner_;
+	if (input.isPressed('o')) {
+		controllingCorner_ = false;
+	}
+	if (input.isPressed('i')) {
+		controllingCorner_ = true;
 	}
 
 	const float dx = static_cast<float>(input.mouseDeltaX());
@@ -105,8 +108,9 @@ void DualCamera::update() {
 }
 
 void DualCamera::draw() const {
+	const Renderer& renderer = Renderer::getInstance();
 	const Scene* scene = Engine::getInstance().getCurrentScene();
-	const Camera* camera = Renderer::getInstance().getPassCamera();
+	const Camera* camera = renderer.getPassCamera();
 
 	if (!scene || !camera) {
 		throw std::logic_error("DualCamera::draw: no active scene or camera pass");
@@ -122,6 +126,9 @@ void DualCamera::draw() const {
 	if (flyMesh_->isDrawing() != showFly) {
 		flyMesh_->toggleDrawing();
 	}
+
+	orbitMesh_->submitShadow();
+	flyMesh_->submitShadow();
 }
 
 void DualCamera::applyCameras() {

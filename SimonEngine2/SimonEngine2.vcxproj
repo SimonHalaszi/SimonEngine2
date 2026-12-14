@@ -193,6 +193,7 @@
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="Ellipsoid.cpp" />
     <ClCompile Include="Edge.cpp" />
+    <ClCompile Include="Shadow.cpp" />
     <ClCompile Include="Skybox.cpp" />
     <ClCompile Include="SoundManager.cpp" />
     <ClCompile Include="SpotLight.cpp" />

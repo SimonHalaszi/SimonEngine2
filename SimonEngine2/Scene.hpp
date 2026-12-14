@@ -12,6 +12,7 @@
 #include "Object.hpp"
 #include "Light.hpp"
 #include "CubeMap.hpp"
+#include "Shadow.hpp"
 #include "Skybox.hpp"
 #include "Camera.hpp"
 
@@ -75,6 +76,9 @@ class Scene {
 		void addCubeMap(CubeMap* cubeMap);
 		void removeCubeMap(CubeMap* cubeMap);
 
+		void addShadow(Shadow* shadow);
+		void removeShadow(Shadow* shadow);
+
 		void addSkybox(Skybox* skybox);
 		void removeSkybox(Skybox* skybox);
 
@@ -101,6 +105,7 @@ class Scene {
 		// Non-owning pointers to keep track of light/environmental objects so that they can be handled first in rendering pass
 		std::vector<Light*> lightObjects_;
 		std::vector<CubeMap*> cubeMapObjects_;
+		Shadow* shadow_ = nullptr;
 		Skybox* skybox_ = nullptr;
 
 		// Environmental settings

@@ -61,6 +61,12 @@ void Scene::sceneSubmit() const {
 		}
 	}
 
+	if (shadow_) {
+		if (shadow_->isAlive() && shadow_->isActive()) {
+			shadow_->submitShadowInfo();
+		}
+	}
+
 	draw();
 
 	for (auto& rootObject : rootObjects_) {
@@ -195,6 +201,23 @@ void Scene::removeCubeMap(CubeMap* cubeMap) {
 			cubeMapObjects_.erase(it);
 			return;
 		}
+	}
+}
+
+void Scene::addShadow(Shadow* shadow) {
+	if (!shadow) {
+		throw std::invalid_argument("Scene::addShadow: shadow cannot be null");
+	}
+	if (shadow_ && shadow_ != shadow) {
+		throw std::runtime_error("Scene::addShadow: scene already has a shadow");
+	}
+
+	shadow_ = shadow;
+}
+
+void Scene::removeShadow(Shadow* shadow) {
+	if (shadow_ == shadow) {
+		shadow_ = nullptr;
 	}
 }
 

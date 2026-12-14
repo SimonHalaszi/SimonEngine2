@@ -522,6 +522,12 @@ void RobotScene::setUpBaseEnvironment() {
         EngineUtil::ColorRGB(150, 167, 180),
         2.0f
     ));
+
+    EngineRender::ShadowSettings shadowSettings;
+    shadowSettings.halfExtent_ = 75.0f;
+    shadowSettings.mapSize_ = 10000;
+
+    addRootObject(std::make_unique<Shadow>(shadowSettings));
 }
 
 void RobotScene::setUpCloudyEnvironment() {

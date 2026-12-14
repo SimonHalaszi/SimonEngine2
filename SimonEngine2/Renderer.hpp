@@ -39,10 +39,13 @@ class Renderer {
 		void endPass();
 
 		void submitMesh(const EngineRender::GPUMesh& mesh, const EngineRender::Material& material, const EngineMath::Matrix4& model, DrawMode mode = DrawMode::Solid);
+		void submitShadowMesh(const EngineRender::GPUMesh& mesh, const EngineMath::Matrix4& model);
+		void renderShadows();
 		void drawScene();
 
 		void submitLight(const EngineRender::LightData& light);
 		void submitCubeMap(const EngineRender::CubeMapData& cubeMap);
+		void submitShadow(const EngineRender::ShadowSettings& settings);
 		void submitSkybox(GLuint textureID);
 
 		void clear();
@@ -64,17 +67,32 @@ class Renderer {
 			const EngineRender::Material* material_;
 			EngineMath::Matrix4 model_;
 			DrawMode mode_;
+			bool shadowOnly_ = false;
 		};
 
 		std::vector<DrawCommand> drawQueue_;
 
-		static constexpr int maxDirectionalLights_ = 2;
+		static constexpr int maxDirectionalLights_ = 1;
 
 		struct DirectionalLightLocations {
 			GLint direction_ = -1;
 			GLint color_ = -1;
 			GLint intensity_ = -1;
 		};
+
+		int shadowMapSize_ = 0;
+
+		GLuint shadowFramebuffer_ = 0;
+		GLuint shadowDepthTexture_ = 0;
+
+		void createShadowMap();
+		void releaseShadowMap();
+
+		EngineRender::ShadowSettings shadowSettings_;
+		bool shadowSubmitted_ = false;
+
+		bool shadowMapReady_ = false;
+		EngineMath::Matrix4 lightViewProjection_ = EngineMath::Matrix4::identity();
 
 		static constexpr int maxPointLights_ = 8;
 
@@ -120,6 +138,11 @@ class Renderer {
 			GLint viewPositionLocation_ = -1;
 			GLint ambientColorLocation_ = -1;
 			GLint ambientIntensityLocation_ = -1;
+			GLint shadowMapLocation_ = -1;
+			GLint hasShadowMapLocation_ = -1;
+			GLint lightViewProjectionLocation_ = -1;
+			GLint shadowSlopeBiasLocation_ = -1;
+			GLint shadowMinBiasLocation_ = -1;
 
 			GLint directionalLightCountLocation_ = -1;
 			std::array<DirectionalLightLocations, maxDirectionalLights_> directionalLightLocations_;
@@ -133,6 +156,8 @@ class Renderer {
 
 		std::vector<EngineRender::LightData> lights_;
 		void uploadLights(const ShaderProgram& program) const;
+
+		void uploadShadow(const ShaderProgram& program) const;
 
 		std::vector<EngineRender::CubeMapData> cubeMaps_;
 		GLuint findNearestCubeMap(const EngineMath::Matrix4& model) const;

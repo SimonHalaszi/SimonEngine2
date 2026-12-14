@@ -82,20 +82,22 @@ void PathedParent::resetPosition() {
 }
 
 void PathedParent::update() {
+    const InputManager& input = InputManager::getInstance();
+
     // To keep consistent behavior with primitives
-    if (InputManager::getInstance().isPressed('1')) {
+    if (input.isPressed('1')) {
         drawPathAsSolid_ = false;
     }
-    if (InputManager::getInstance().isPressed('2')) {
+    if (input.isPressed('2')) {
         drawPathAsSolid_ = true;
     }
-    if (InputManager::getInstance().isPressed('s')) {
+    if (input.isPressed('s')) {
         toggleMovement();
     }
-    if (InputManager::getInstance().isPressed('r')) {
+    if (input.isPressed('r')) {
         resetPosition();
     }
-    if (InputManager::getInstance().isPressed('4')) {
+    if (input.isPressed('4')) {
         togglePathDrawing();
     }
 

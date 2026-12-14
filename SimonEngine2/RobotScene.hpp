@@ -8,7 +8,7 @@
 
 class RobotScene : public Scene {
 	public:
-		RobotScene() : Scene(244, 244), robotPather_(nullptr), cubemap_(nullptr), pathOption_(0) {}
+		RobotScene() : Scene(244, Scene::uncappedFrameRate), robotPather_(nullptr), cubemap_(nullptr), pathOption_(0) {}
 
 		~RobotScene() {}
 

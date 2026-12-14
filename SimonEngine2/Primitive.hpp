@@ -14,6 +14,8 @@ class Primitive : public Object {
 
 		void setMaterial(const EngineRender::Material* material);
 
+		void submitShadow() const;
+
 	protected:
 		void draw() const override;
 		void update() override final;

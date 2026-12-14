@@ -23,7 +23,7 @@ struct SpotLight {
 	float outerConeCos;
 };
 
-const int MAX_DIRECTIONAL_LIGHTS = 2;
+const int MAX_DIRECTIONAL_LIGHTS = 1;
 const int MAX_POINT_LIGHTS = 8;
 const int MAX_SPOT_LIGHTS = 8;
 
@@ -52,6 +52,11 @@ uniform float uMetallic;
 uniform vec3 uViewPosition;
 uniform vec3 uAmbientColor;
 uniform float uAmbientIntensity;
+uniform sampler2D uShadowMap;
+uniform bool uHasShadowMap;
+uniform mat4 uLightViewProjection;
+uniform float uShadowSlopeBias;
+uniform float uShadowMinBias;
 
 in vec2 vTexCoord;
 in vec3 vNormal;
@@ -114,6 +119,40 @@ vec3 evaluateLight(vec3 normal, vec3 viewDirection, vec3 lightDirection, vec3 ra
 	return (diffuse + specular) * radiance * normalLight;
 }
 
+float directionalVisibility(vec3 geometricNormal, vec3 towardLight) {
+	if (!uHasShadowMap) {
+		return 1.0;
+	}
+
+	vec4 lightPosition = uLightViewProjection * vec4(vWorldPosition, 1.0);
+
+	if (lightPosition.w <= 0.0) {
+		return 1.0;
+	}
+
+	vec3 projected = lightPosition.xyz / lightPosition.w;
+	projected = projected * 0.5 + 0.5;
+
+	if (any(lessThan(projected, vec3(0.0))) || any(greaterThan(projected, vec3(1.0)))) {
+		return 1.0;
+	}
+
+	float normalLight = max(dot(geometricNormal, towardLight), 0.0);
+	float bias = max(uShadowSlopeBias * (1.0 - normalLight), uShadowMinBias);
+
+	vec2 texelSize = 1.0 / vec2(textureSize(uShadowMap, 0));
+	float visibility = 0.0;
+
+	for (int y = -1; y <= 1; ++y) {
+		for (int x = -1; x <= 1; ++x) {
+			float closestDepth = texture(uShadowMap, projected.xy + vec2(x, y) * texelSize).r;
+			visibility += projected.z - bias <= closestDepth ? 1.0 : 0.0;
+		}
+	}
+
+	return visibility / 9.0;
+}
+
 void main() {
 	vec4 baseColor = uColor;
 
@@ -159,11 +198,17 @@ void main() {
 		illumination += environment * fresnel;
 	}
 
+	vec3 geometricNormal = normalize(vNormal);
+	if (!gl_FrontFacing) {
+		geometricNormal = -geometricNormal;
+	}
+
 	for (int i = 0; i < uDirectionalLightCount; ++i) {
 		DirectionalLight light = uDirectionalLights[i];
 		vec3 towardLight = -normalize(light.direction);
+		float visibility = directionalVisibility(geometricNormal, towardLight);
 
-		illumination += evaluateLight(normal, viewDirection, towardLight, light.color * light.intensity, baseColor.rgb, metallic, roughness);
+		illumination += visibility * evaluateLight(normal, viewDirection, towardLight, light.color * light.intensity, baseColor.rgb, metallic, roughness);
 	}
 
 	for (int i = 0; i < uPointLightCount; ++i) {

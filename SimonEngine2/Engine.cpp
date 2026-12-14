@@ -96,6 +96,7 @@ namespace {
 					glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
 					scene->sceneSubmit();
+					renderer.renderShadows();
 					renderer.drawScene();
 				}
 				catch (...) {
@@ -278,7 +279,7 @@ void Engine::printGraphicsInfo() const {
 	auto glStr = [](GLenum name) -> const char* {
 		const GLubyte* value = glGetString(name);
 		return value ? reinterpret_cast<const char*>(value) : "null";
-	};
+		};
 
 	std::cout << "GL_VENDOR   : " << glStr(GL_VENDOR) << "\n";
 	std::cout << "GL_RENDERER : " << glStr(GL_RENDERER) << "\n";
