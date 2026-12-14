@@ -171,6 +171,7 @@
     <ClCompile Include="Limb.cpp" />
     <ClCompile Include="MaterialRegistry.cpp" />
     <ClCompile Include="PathedParent.cpp" />
+    <ClCompile Include="PineTree.cpp" />
     <ClCompile Include="Plane.cpp" />
     <ClCompile Include="PointLight.cpp" />
     <ClCompile Include="Renderer.cpp" />
@@ -212,6 +213,7 @@
     <ClInclude Include="Limb.hpp" />
     <ClInclude Include="MaterialRegistry.hpp" />
     <ClInclude Include="PathedParent.hpp" />
+    <ClInclude Include="PineTree.hpp" />
     <ClInclude Include="Plane.hpp" />
     <ClInclude Include="PointLight.hpp" />
     <ClInclude Include="Renderer.hpp" />

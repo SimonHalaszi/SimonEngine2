@@ -80,7 +80,7 @@ namespace EngineRender {
 			const EngineUtil::ColorRGB& color = { 255, 255, 255 },
 			float roughness = 0.5f,
 			float metallic = 0.0f,
-			const std::string& shaderKey = "basic",
+			const std::string& shaderKey = "Basic",
 			const std::string& albedoTextureKey = {},
 			const std::string& normalTextureKey = {},
 			const std::string& roughnessTextureKey = {},

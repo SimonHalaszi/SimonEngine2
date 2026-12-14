@@ -23,9 +23,11 @@ AxisDisplay::AxisDisplay() {
 }
 
 void AxisDisplay::onStart() {
-    const EngineRender::Material* red = MaterialRegistry::getInstance().getOrRegisterMaterial("red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
-    const EngineRender::Material* green = MaterialRegistry::getInstance().getOrRegisterMaterial("green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
-    const EngineRender::Material* blue = MaterialRegistry::getInstance().getOrRegisterMaterial("blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
+    MaterialRegistry& materialRegistry = MaterialRegistry::getInstance();
+
+    const EngineRender::Material* red = materialRegistry.getOrRegisterMaterial("Red", EngineRender::Material(EngineUtil::ColorRGB(255, 0, 0)));
+    const EngineRender::Material* green = materialRegistry.getOrRegisterMaterial("Green", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0)));
+    const EngineRender::Material* blue = materialRegistry.getOrRegisterMaterial("Blue", EngineRender::Material(EngineUtil::ColorRGB(0, 0, 255)));
 
 
     addChild(std::make_unique<Edge>(
@@ -89,7 +91,7 @@ void AxisDisplay::onStart() {
 void AxisDisplay::update() {
     const InputManager& input = InputManager::getInstance();
 
-    if (input.isPressed('3')) {
+    if (input.isPressed('2')) {
         toggleDrawing();
     }
 }

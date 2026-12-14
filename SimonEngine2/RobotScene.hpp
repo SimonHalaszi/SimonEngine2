@@ -22,15 +22,14 @@ class RobotScene : public Scene {
 		virtual void deInit() override final;
 
 	private:
-		void buildDemo(EngineMath::Transform transform, const EngineRender::Material* material);
-		void changePath();
+		void buildForest();
+		void buildRandomPath();
 
-		void setUpNightEnvironment();
 		void setUpBaseEnvironment();
-		void setUpCloudyEnvironment();
 
 		Object* robotPather_;
 		Object* cubemap_;
+		Object* shadow_;
 		int pathOption_;
 };
 

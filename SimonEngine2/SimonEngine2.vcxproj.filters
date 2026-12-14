@@ -210,6 +210,9 @@
     <ClCompile Include="Shadow.cpp">
       <Filter>Source Files\Objects\Environmental</Filter>
     </ClCompile>
+    <ClCompile Include="PineTree.cpp">
+      <Filter>Source Files\Objects\Custom</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Engine.hpp">
@@ -321,6 +324,9 @@
       <Filter>Header Files\Managers</Filter>
     </ClInclude>
     <ClInclude Include="DualCamera.hpp">
+      <Filter>Header Files\Objects\Custom</Filter>
+    </ClInclude>
+    <ClInclude Include="PineTree.hpp">
       <Filter>Header Files\Objects\Custom</Filter>
     </ClInclude>
   </ItemGroup>

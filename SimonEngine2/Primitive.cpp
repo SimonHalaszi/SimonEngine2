@@ -61,10 +61,7 @@ void Primitive::update() {
 	const InputManager& input = InputManager::getInstance();
 
     if (input.isPressed('1')) {
-        drawAsSolid_ = false;
-    }
-    if (input.isPressed('2')) {
-        drawAsSolid_ = true;
+        drawAsSolid_ = !drawAsSolid_;
     }
 }
 

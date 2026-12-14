@@ -10,6 +10,11 @@
 
 #include "Camera.hpp"
 
+void Renderer::init() {
+	getOrLoadShader("../Shaders/Lit.vert", "../Shaders/Lit.frag", "Lit");
+	getOrLoadShader("../Shaders/Basic.vert", "../Shaders/Color.frag", "Basic");
+}
+
 std::string Renderer::makeShaderKey(const std::string& vertPath, const std::string& fragPath) {
 	return std::to_string(vertPath.size()) + ":" + vertPath + fragPath;
 }
@@ -431,22 +436,23 @@ void Renderer::drawSkybox(GLuint textureID) {
 	const ShaderProgram& program = programRegistry_.at(shaderKey);
 	const EngineRender::GPUMesh* mesh = MeshRegistry::getInstance().getOrCreateGPURectangularPrism();
 
-	if (!mesh || mesh->vao_ == 0 || mesh->faceIndexBuffer_ == 0 || mesh->faceIndexCount_ <= 0) {
-		throw std::runtime_error("Renderer::drawSkybox: failed to get cube mesh");
+	if (!mesh || mesh->vao_ == 0) {
+		throw std::runtime_error("Renderer::drawSkybox: failed to get vertex array");
 	}
 
 	GLint previousDepthFunc = GL_LESS;
 	GLboolean previousDepthMask = GL_TRUE;
-	GLint previousCullFace = GL_BACK;
+	GLdouble previousDepthRange[2] = {};
 	const GLboolean cullingWasEnabled = glIsEnabled(GL_CULL_FACE);
+
 	glGetIntegerv(GL_DEPTH_FUNC, &previousDepthFunc);
 	glGetBooleanv(GL_DEPTH_WRITEMASK, &previousDepthMask);
-	glGetIntegerv(GL_CULL_FACE_MODE, &previousCullFace);
+	glGetDoublev(GL_DEPTH_RANGE, previousDepthRange);
 
 	glUseProgram(program.id_);
 	glUniformMatrix4fv(program.viewProjLocation_, 1, GL_FALSE, skyboxViewProjection_.data());
 
-	const EngineMath::Matrix4 model = EngineMath::Matrix4::scale({ 2.0f, 2.0f, 2.0f });
+	const EngineMath::Matrix4 model = EngineMath::Matrix4::identity();
 	glUniformMatrix4fv(program.modelLocation_, 1, GL_FALSE, model.data());
 
 	if (program.cubeMapLocation_ != -1) {
@@ -459,17 +465,18 @@ void Renderer::drawSkybox(GLuint textureID) {
 
 	glDepthFunc(GL_LEQUAL);
 	glDepthMask(GL_FALSE);
-	glEnable(GL_CULL_FACE);
-	glCullFace(GL_FRONT);
-	glBindVertexArray(mesh->vao_);
-	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh->faceIndexBuffer_);
-	glDrawElements(GL_TRIANGLES, mesh->faceIndexCount_, GL_UNSIGNED_INT, nullptr);
+	glDepthRange(1.0, 1.0);
+	glDisable(GL_CULL_FACE);
 
+	// Core OpenGL requires a VAO, but the shader generates its own vertices.
+	glBindVertexArray(mesh->vao_);
+	glDrawArrays(GL_TRIANGLES, 0, 3);
+
+	glDepthRange(previousDepthRange[0], previousDepthRange[1]);
 	glDepthFunc(static_cast<GLenum>(previousDepthFunc));
 	glDepthMask(previousDepthMask);
-	glCullFace(static_cast<GLenum>(previousCullFace));
-	if (!cullingWasEnabled) {
-		glDisable(GL_CULL_FACE);
+	if (cullingWasEnabled) {
+		glEnable(GL_CULL_FACE);
 	}
 
 	glBindVertexArray(0);

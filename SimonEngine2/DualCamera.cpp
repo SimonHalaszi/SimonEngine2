@@ -5,8 +5,10 @@
 #include <stdexcept>
 #include <memory>
 #include <utility>
+#include <filesystem>
 
 #include "Renderer.hpp"
+#include "TextureRegistry.hpp"
 #include "MaterialRegistry.hpp"
 #include "ObjMesh.hpp"
 #include "Engine.hpp"
@@ -28,24 +30,46 @@ void DualCamera::onStart() {
 		throw std::logic_error("DualCamera::onStart: no active scene");
 	}
 
+	// Texture Paths for Cameras
+	const std::vector<std::string> paths = {
+		"../Assets/Textures/Camera/Camera.png",
+		"../Assets/Textures/Camera/CameraNormal.png",
+		"../Assets/Textures/Camera/CameraRoughness.png",
+		"../Assets/Textures/Camera/CameraMetalness.png",
+	};
+	TextureRegistry& textureRegistry = TextureRegistry::getInstance();
+	for (const std::string& path : paths) {
+		textureRegistry.loadTexture(path, std::filesystem::path(path).stem().string());
+	}
+
 	scene->getCamera("main").setPerspective(60.0, 0.1, 1000.0);
 
 	Camera& corner = scene->registerCamera("corner");
 	corner.setPerspective(60.0, 0.1, 1000.0);
-	scene->addRenderView("corner", 0.7f, 0.7f, 0.3f, 0.3f);
+	scene->addRenderView("corner", 0.6f, 0.6f, 0.4f, 0.4f);
 
-	const EngineRender::Material* material = MaterialRegistry::getInstance().getOrRegisterMaterial(
-		"DualCameraMarkerMaterial", EngineRender::Material(EngineUtil::ColorRGB(0, 255, 0))
+	const EngineRender::Material* material = MaterialRegistry::getInstance().registerMaterial(
+		"CameraMaterial",
+		EngineRender::Material(
+			EngineUtil::ColorRGB(),
+			1.0f,
+			1.0f,
+			"Lit",
+			"Camera",
+			"CameraNormal",
+			"CameraRoughness",
+			"CameraMetalness"
+		)
 	);
 
 	EngineMath::Transform markerTransform;
 	markerTransform.scale_ = EngineMath::Vector3(0.2f, 0.2f, 0.2f);
 
-	auto orbitMesh = std::make_unique<ObjMesh>(markerTransform, material, "../Assets/Objs/camera.obj");
+	auto orbitMesh = std::make_unique<ObjMesh>(markerTransform, material, "../Assets/Objs/Camera.obj");
 	orbitMesh_ = orbitMesh.get();
 	addChild(std::move(orbitMesh));
 
-	auto flyMesh = std::make_unique<ObjMesh>(markerTransform, material, "../Assets/Objs/camera.obj");
+	auto flyMesh = std::make_unique<ObjMesh>(markerTransform, material, "../Assets/Objs/Camera.obj");
 	flyMesh_ = flyMesh.get();
 	addChild(std::move(flyMesh));
 

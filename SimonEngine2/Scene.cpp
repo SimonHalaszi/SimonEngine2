@@ -28,6 +28,7 @@ void Scene::addRootObject(std::unique_ptr<Object> object) {
 }
 
 void Scene::sceneInit() {
+	Renderer::getInstance().init();
 	init();
 }
 

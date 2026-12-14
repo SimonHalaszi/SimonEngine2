@@ -22,6 +22,8 @@ class Renderer {
 			return instance;
 		}
 
+		void init();
+
 		static std::string makeShaderKey(const std::string& vertPath, const std::string& fragPath);
 
 		GLuint loadShader(const std::string& vertPath, const std::string& fragPath, const std::string& key = {});

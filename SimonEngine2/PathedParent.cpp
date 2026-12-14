@@ -86,10 +86,7 @@ void PathedParent::update() {
 
     // To keep consistent behavior with primitives
     if (input.isPressed('1')) {
-        drawPathAsSolid_ = false;
-    }
-    if (input.isPressed('2')) {
-        drawPathAsSolid_ = true;
+        drawPathAsSolid_ = !drawPathAsSolid_;
     }
     if (input.isPressed('s')) {
         toggleMovement();
@@ -97,7 +94,7 @@ void PathedParent::update() {
     if (input.isPressed('r')) {
         resetPosition();
     }
-    if (input.isPressed('4')) {
+    if (input.isPressed('3')) {
         togglePathDrawing();
     }
 
