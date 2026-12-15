@@ -179,10 +179,11 @@ void DualCamera::applyCameras() {
 	flyMesh_->setPosition(flyTransform.position_);
 	flyMesh_->setRotation(flyTransform.rotation_);
 
-	const EngineMath::Vector3 forward = orbitTransform.rotation_.rotate(EngineMath::Vector3(0.0f, 0.0f, -1.0f));
-	const EngineMath::Vector3 up = orbitTransform.rotation_.rotate(EngineMath::Vector3(0.0f, 1.0f, 0.0f));
+	const EngineMath::Transform& activeTransform = controllingCorner_ ? flyTransform : orbitTransform;
+	const EngineMath::Vector3 forward = activeTransform.rotation_.rotate(EngineMath::Vector3(0.0f, 0.0f, -1.0f));
+	const EngineMath::Vector3 up = activeTransform.rotation_.rotate(EngineMath::Vector3(0.0f, 1.0f, 0.0f));
 
 	SoundManager& sound = SoundManager::getInstance();
-	sound.setListenerPosition(orbitTransform.position_);
+	sound.setListenerPosition(activeTransform.position_);
 	sound.setListenerOrientation(forward, up);
 }

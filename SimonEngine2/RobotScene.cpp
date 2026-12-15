@@ -240,14 +240,20 @@ void RobotScene::init() {
 
     //addRootObject(std::make_unique<ArcballCamera>(EngineMath::Vector3(0.0f, 0.0f, 0.0f), 10.0f));
     addRootObject(std::make_unique<DualCamera>());
-    SoundManager::getInstance().loadSound("../Assets/Sounds/LastChristmas.mp3", "Music");
-    SoundManager::getInstance().setMusicTrack("Music");
+
+    SoundManager& soundManager = SoundManager::getInstance();
+
+    soundManager.loadSound("../Assets/Sounds/LastChristmas.mp3", "Music");
+    soundManager.setMusicTrack("Music");
+    soundManager.setMusicVolume(0.5f);
 
     std::cout << "\n"
     << "Asset Credits:\n"
-        << "\tAll material assets come from ambientCG\n"
-        << "\tAll cubemap assets come from ambientCG\n"
-        << "\tAll 3D assets made by yours truly\n";
+        << "\tSong: Last Christmas by Wham!\n"
+        << "\tSound: freesound_community on Freesound\n"
+        << "\tMaterials: From ambientCG\n"
+        << "\tCubemaps: From ambientCG\n"
+        << "\t3D Models: Yours truly\n";
     
     std::cout << "\n"
     << "Controls:\n"
@@ -255,6 +261,7 @@ void RobotScene::init() {
             << "\t\t1: Toggle between rendering meshes as solids or wires\n"
             << "\t\t2: Toggle axis display\n"
             << "\t\t3: Show paths for pathed objects\n"
+            << "\t\t0: Print FPS\n"
             << "\t\tQ: Toggle skybox\n"
             << "\t\tW: Toggle cubemap\n"
             << "\t\tE: Toggle shadow\n"
@@ -264,7 +271,7 @@ void RobotScene::init() {
             << "\t\tP: Generate new robot path\n"
             << "\t\tA: Toggle robot animation\n"
             << "\t\tS: Toggle movement of pathed objects\n"
-            << "\t\t0: Print FPS\n"
+            << "\t\tM: Pause music (Will help you hear footsteps)\n"
             << "\t\tESC: Quit\n"
         << "\tCamera:\n"
             << "\t\tArrow Keys: Move around while controlling corner viewport camera\n"

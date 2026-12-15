@@ -13,9 +13,7 @@ namespace {
 	void checkAudioError(const char* message) {
 		ALenum error = alGetError();
 		if (error != AL_NO_ERROR) {
-			throw std::runtime_error(
-				std::string(message) + std::to_string(error)
-			);
+			throw std::runtime_error(std::string(message) + std::to_string(error));
 		}
 	}
 }
@@ -23,18 +21,14 @@ namespace {
 SoundManager::SoundManager() {
 	device_ = alcOpenDevice(nullptr);
 	if (!device_) {
-		throw std::runtime_error(
-			"SoundManager::SoundManager : Failed to open the default audio device"
-		);
+		throw std::runtime_error("SoundManager::SoundManager : Failed to open the default audio device");
 	}
 
 	context_ = alcCreateContext(device_, nullptr);
 	if (!context_) {
 		alcCloseDevice(device_);
 		device_ = nullptr;
-		throw std::runtime_error(
-			"SoundManager::SoundManager : Failed to create an audio context"
-		);
+		throw std::runtime_error("SoundManager::SoundManager : Failed to create an audio context");
 	}
 
 	if (!alcMakeContextCurrent(context_)) {
@@ -42,9 +36,7 @@ SoundManager::SoundManager() {
 		alcCloseDevice(device_);
 		context_ = nullptr;
 		device_ = nullptr;
-		throw std::runtime_error(
-			"SoundManager::SoundManager : Failed to make the audio context current"
-		);
+		throw std::runtime_error("SoundManager::SoundManager : Failed to make the audio context current");
 	}
 }
 
@@ -71,14 +63,12 @@ bool SoundManager::loadSound(const std::string& filepath, const std::string& key
 	SNDFILE* file = sf_open(filepath.c_str(), SFM_READ, &info);
 
 	if (!file) {
-		std::cerr << "SoundManager::loadSound : Failed to open " << filepath
-			<< ": " << sf_strerror(nullptr) << std::endl;
+		std::cerr << "SoundManager::loadSound : Failed to open " << filepath << ": " << sf_strerror(nullptr) << std::endl;
 		return false;
 	}
 
 	if ((info.channels != 1 && info.channels != 2) || info.frames <= 0) {
-		std::cerr << "SoundManager::loadSound : Expected non-empty mono or stereo audio: "
-			<< filepath << std::endl;
+		std::cerr << "SoundManager::loadSound : Expected non-empty mono or stereo audio: " << filepath << std::endl;
 		sf_close(file);
 		return false;
 	}
@@ -86,8 +76,7 @@ bool SoundManager::loadSound(const std::string& filepath, const std::string& key
 	// Temporary limit: 32 million 16-bit samples (64 MiB).
 	constexpr sf_count_t maxSamples = 32 * 1024 * 1024;
 	if (info.frames > maxSamples / info.channels) {
-		std::cerr << "SoundManager::loadSound : Audio exceeds the memory limit: "
-			<< filepath << std::endl;
+		std::cerr << "SoundManager::loadSound : Audio exceeds the memory limit: " << filepath << std::endl;
 		sf_close(file);
 		return false;
 	}
@@ -111,23 +100,20 @@ bool SoundManager::loadSound(const std::string& filepath, const std::string& key
 	}
 
 	if (sf_error(file) != SF_ERR_NO_ERROR) {
-		std::cerr << "SoundManager::loadSound : Failed to decode " << filepath
-			<< ": " << sf_strerror(file) << std::endl;
+		std::cerr << "SoundManager::loadSound : Failed to decode " << filepath << ": " << sf_strerror(file) << std::endl;
 		sf_close(file);
 		return false;
 	}
 
 	if (totalFramesRead == 0 || info.samplerate <= 0) {
-		std::cerr << "SoundManager::loadSound : No valid audio samples to upload: "
-			<< filepath << std::endl;
+		std::cerr << "SoundManager::loadSound : No valid audio samples to upload: " << filepath << std::endl;
 		sf_close(file);
 		return false;
 	}
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::loadSound : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::loadSound : Existing OpenAL error: " << error << std::endl;
 		sf_close(file);
 		return false;
 	}
@@ -137,26 +123,20 @@ bool SoundManager::loadSound(const std::string& filepath, const std::string& key
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::loadSound : Failed to create buffer for "
-			<< filepath << ": " << error << std::endl;
+		std::cerr << "SoundManager::loadSound : Failed to create buffer for " << filepath << ": " << error << std::endl;
 		sf_close(file);
 		return false;
 	}
 
-	ALenum format = info.channels == 1
-		? AL_FORMAT_MONO16
-		: AL_FORMAT_STEREO16;
+	ALenum format = info.channels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16;
 
-	ALsizei byteCount = static_cast<ALsizei>(
-		totalFramesRead * info.channels * sizeof(short)
-		);
+	ALsizei byteCount = static_cast<ALsizei>(totalFramesRead * info.channels * sizeof(short));
 
 	alBufferData(buffer, format, samples.data(), byteCount, info.samplerate);
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::loadSound : Failed to fill buffer for "
-			<< filepath << ": " << error << std::endl;
+		std::cerr << "SoundManager::loadSound : Failed to fill buffer for " << filepath << ": " << error << std::endl;
 		alDeleteBuffers(1, &buffer);
 		sf_close(file);
 		return false;
@@ -172,23 +152,20 @@ bool SoundManager::loadSound(const std::string& filepath, const std::string& key
 		throw;
 	}
 
-	std::cout << "SoundManager::loadSound : Loaded sound "
-		<< filepath << " with key " << soundKey << std::endl;
+	std::cout << "SoundManager::loadSound : Loaded sound " << filepath << " with key " << soundKey << std::endl;
 	return true;
 }
 
 void SoundManager::unloadSound(const std::string& key) {
 	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cout << "SoundManager::unloadSound : No sound in key "
-			<< key << " to unload." << std::endl;
+		std::cout << "SoundManager::unloadSound : No sound in key " << key << " to unload." << std::endl;
 		return;
 	}
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::unloadSound : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::unloadSound : Existing OpenAL error: " << error << std::endl;
 		return;
 	}
 
@@ -200,8 +177,7 @@ void SoundManager::unloadSound(const std::string& key) {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::unloadSound : Failed to query music source: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::unloadSound : Failed to query music source: " << error << std::endl;
 			return;
 		}
 
@@ -220,8 +196,7 @@ void SoundManager::unloadSound(const std::string& key) {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::unloadSound : Failed to query sound source: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::unloadSound : Failed to query sound source: " << error << std::endl;
 			return;
 		}
 
@@ -238,8 +213,7 @@ void SoundManager::unloadSound(const std::string& key) {
 	alDeleteBuffers(1, &buffer);
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::unloadSound : Failed to delete buffer for "
-			<< key << ": " << error << std::endl;
+		std::cerr << "SoundManager::unloadSound : Failed to delete buffer for " << key << ": " << error << std::endl;
 		return;
 	}
 
@@ -249,15 +223,13 @@ void SoundManager::unloadSound(const std::string& key) {
 bool SoundManager::setMusicTrack(const std::string& key) {
 	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cerr << "SoundManager::setMusicTrack : No sound registered with key "
-			<< key << std::endl;
+		std::cerr << "SoundManager::setMusicTrack : No sound registered with key " << key << std::endl;
 		return false;
 	}
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::setMusicTrack : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::setMusicTrack : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -266,8 +238,7 @@ bool SoundManager::setMusicTrack(const std::string& key) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::setMusicTrack : Failed to create source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::setMusicTrack : Failed to create source: " << error << std::endl;
 		return false;
 	}
 
@@ -280,8 +251,7 @@ bool SoundManager::setMusicTrack(const std::string& key) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::setMusicTrack : Failed to configure source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::setMusicTrack : Failed to configure source: " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -304,8 +274,7 @@ bool SoundManager::setMusicTrack(const std::string& key) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::setMusicTrack : Failed to play " << key
-			<< ": " << error << std::endl;
+		std::cerr << "SoundManager::setMusicTrack : Failed to play " << key << ": " << error << std::endl;
 		if (discardSource(musicSource_)) {
 			musicSource_ = 0;
 		}
@@ -334,9 +303,7 @@ void SoundManager::toggleMusic() {
 
 void SoundManager::setMusicVolume(float volume) {
 	if (!std::isfinite(volume) || volume < 0.0f || volume > 1.0f) {
-		throw std::invalid_argument(
-			"SoundManager::setMusicVolume : Volume must be between 0 and 1"
-		);
+		throw std::invalid_argument("SoundManager::setMusicVolume : Volume must be between 0 and 1");
 	}
 
 	if (musicSource_ != 0) {
@@ -350,11 +317,14 @@ void SoundManager::setMusicVolume(float volume) {
 	musicVolume_ = volume;
 }
 
-bool SoundManager::playSoundGlobal(const std::string& key) {
+bool SoundManager::playSoundGlobal(const std::string& key, float volume) {
+	if (volume < 0.0f || volume > 1.0f) {
+		throw std::invalid_argument("Sound volume must be between 0 and 1");
+	}
+
 	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cerr << "SoundManager::playSoundGlobal : No sound registered with key "
-			<< key << std::endl;
+		std::cerr << "SoundManager::playSoundGlobal : No sound registered with key " << key << std::endl;
 		return false;
 	}
 
@@ -364,8 +334,7 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundGlobal : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundGlobal : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -374,12 +343,12 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundGlobal : Failed to create source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundGlobal : Failed to create source: " << error << std::endl;
 		return false;
 	}
 
 	try {
+		sourceVolumes_.emplace(source, volume);
 		soundSources_.push_back(source);
 	}
 	catch (...) {
@@ -391,12 +360,11 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 	alSourcei(source, AL_BUFFER, static_cast<ALint>(buffer));
 	alSourcei(source, AL_SOURCE_RELATIVE, AL_TRUE);
 	alSourcef(source, AL_ROLLOFF_FACTOR, 0.0f);
-	alSourcef(source, AL_GAIN, soundsVolume_);
+	alSourcef(source, AL_GAIN, soundsVolume_ * volume);
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundGlobal : Failed to configure source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundGlobal : Failed to configure source: " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -409,8 +377,7 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundGlobal : Failed to play " << key
-			<< ": " << error << std::endl;
+		std::cerr << "SoundManager::playSoundGlobal : Failed to play " << key << ": " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -418,11 +385,14 @@ bool SoundManager::playSoundGlobal(const std::string& key) {
 	return true;
 }
 
-bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3& position) {
+bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3& position, float volume) {
+	if (volume < 0.0f || volume > 1.0f) {
+		throw std::invalid_argument("Sound volume must be between 0 and 1");
+	}
+
 	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cerr << "SoundManager::playSoundAt : No sound registered with key "
-			<< key << std::endl;
+		std::cerr << "SoundManager::playSoundAt : No sound registered with key " << key << std::endl;
 		return false;
 	}
 
@@ -432,8 +402,7 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -443,14 +412,12 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Failed to inspect buffer: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Failed to inspect buffer: " << error << std::endl;
 		return false;
 	}
 
 	if (channels != 1) {
-		std::cerr << "SoundManager::playSoundAt : Positional sound must be mono: "
-			<< key << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Positional sound must be mono: " << key << std::endl;
 		return false;
 	}
 
@@ -459,12 +426,12 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Failed to create source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Failed to create source: " << error << std::endl;
 		return false;
 	}
 
 	try {
+		sourceVolumes_.emplace(source, volume);
 		soundSources_.push_back(source);
 	}
 	catch (...) {
@@ -477,12 +444,11 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 	alSource3f(source, AL_POSITION, position.x_, position.y_, position.z_);
 	alSourcef(source, AL_REFERENCE_DISTANCE, referenceDistance_);
 	alSourcef(source, AL_ROLLOFF_FACTOR, 1.0f);
-	alSourcef(source, AL_GAIN, soundsVolume_);
+	alSourcef(source, AL_GAIN, soundsVolume_ * volume);
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Failed to configure source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Failed to configure source: " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -495,8 +461,7 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playSoundAt : Failed to play " << key
-			<< ": " << error << std::endl;
+		std::cerr << "SoundManager::playSoundAt : Failed to play " << key << ": " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -504,11 +469,14 @@ bool SoundManager::playSoundAt(const std::string& key, const EngineMath::Vector3
 	return true;
 }
 
-bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::Vector3& position) {
+bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::Vector3& position, float volume) {
+	if (!std::isfinite(volume) || volume < 0.0f || volume > 1.0f) {
+		throw std::invalid_argument("Sound volume must be between 0 and 1");
+	}
+
 	auto it = soundBuffers_.find(key);
 	if (it == soundBuffers_.end()) {
-		std::cerr << "SoundManager::playStereoSoundAt : No sound registered with key "
-			<< key << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : No sound registered with key " << key << std::endl;
 		return false;
 	}
 
@@ -518,8 +486,7 @@ bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::V
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playStereoSoundAt : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -529,14 +496,12 @@ bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::V
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playStereoSoundAt : Failed to inspect buffer: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Failed to inspect buffer: " << error << std::endl;
 		return false;
 	}
 
 	if (channels != 2) {
-		std::cerr << "SoundManager::playStereoSoundAt : Sound must be stereo: "
-			<< key << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Sound must be stereo: " << key << std::endl;
 		return false;
 	}
 
@@ -545,12 +510,12 @@ bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::V
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playStereoSoundAt : Failed to create source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Failed to create source: " << error << std::endl;
 		return false;
 	}
 
 	try {
+		sourceVolumes_.emplace(source, volume);
 		soundSources_.push_back(source);
 		stereoSourcePositions_.emplace(source, position);
 	}
@@ -565,8 +530,7 @@ bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::V
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playStereoSoundAt : Failed to configure source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Failed to configure source: " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -584,8 +548,7 @@ bool SoundManager::playStereoSoundAt(const std::string& key, const EngineMath::V
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::playStereoSoundAt : Failed to play "
-			<< key << ": " << error << std::endl;
+		std::cerr << "SoundManager::playStereoSoundAt : Failed to play " << key << ": " << error << std::endl;
 		discardSource(source);
 		return false;
 	}
@@ -630,9 +593,7 @@ void SoundManager::toggleSounds() {
 
 void SoundManager::setSoundsVolume(float volume) {
 	if (!std::isfinite(volume) || volume < 0.0f || volume > 1.0f) {
-		throw std::invalid_argument(
-			"SoundManager::setSoundsVolume : Volume must be between 0 and 1"
-		);
+		throw std::invalid_argument("SoundManager::setSoundsVolume : Volume must be between 0 and 1");
 	}
 
 	checkAudioError("SoundManager::setSoundsVolume : Existing OpenAL error: ");
@@ -650,20 +611,17 @@ void SoundManager::setSoundsVolume(float volume) {
 			continue;
 		}
 
-		alSourcef(source, AL_GAIN, soundsVolume_);
+		alSourcef(source, AL_GAIN, soundsVolume_ * sourceVolumes_.at(source));
 
 		ALenum error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::setSoundsVolume : Failed to set source volume: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::setSoundsVolume : Failed to set source volume: " << error << std::endl;
 			updated = false;
 		}
 	}
 
 	if (!updated) {
-		throw std::runtime_error(
-			"SoundManager::setSoundsVolume : Failed to update one or more sources"
-		);
+		throw std::runtime_error("SoundManager::setSoundsVolume : Failed to update one or more sources");
 	}
 }
 
@@ -682,16 +640,11 @@ void SoundManager::setListenerPosition(const EngineMath::Vector3& position) {
 	}
 
 	if (!updated) {
-		throw std::runtime_error(
-			"SoundManager::setListenerPosition : Failed to update one or more stereo sources"
-		);
+		throw std::runtime_error("SoundManager::setListenerPosition : Failed to update one or more stereo sources");
 	}
 }
 
-void SoundManager::setListenerOrientation(
-	const EngineMath::Vector3& forward,
-	const EngineMath::Vector3& up
-) {
+void SoundManager::setListenerOrientation(const EngineMath::Vector3& forward, const EngineMath::Vector3& up) {
 	checkAudioError("SoundManager::setListenerOrientation : Existing OpenAL error: ");
 
 	const ALfloat orientation[] = {
@@ -704,14 +657,10 @@ void SoundManager::setListenerOrientation(
 	checkAudioError("SoundManager::setListenerOrientation : Failed to set orientation: ");
 }
 
-bool SoundManager::updateStereoSourceGain(
-	ALuint source,
-	const EngineMath::Vector3& position
-) {
+bool SoundManager::updateStereoSourceGain(ALuint source, const EngineMath::Vector3& position) {
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::updateStereoSourceGain : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::updateStereoSourceGain : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -722,8 +671,7 @@ bool SoundManager::updateStereoSourceGain(
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::updateStereoSourceGain : Failed to read listener position: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::updateStereoSourceGain : Failed to read listener position: " << error << std::endl;
 		return false;
 	}
 
@@ -734,24 +682,20 @@ bool SoundManager::updateStereoSourceGain(
 	);
 
 	if (!std::isfinite(distance)) {
-		std::cerr << "SoundManager::updateStereoSourceGain : Invalid distance"
-			<< std::endl;
+		std::cerr << "SoundManager::updateStereoSourceGain : Invalid distance" << std::endl;
 		return false;
 	}
 
-	double clampedDistance = std::max(
-		static_cast<double>(referenceDistance_), distance
-	);
+	double clampedDistance = std::max(static_cast<double>(referenceDistance_), distance);
 	ALfloat gain = static_cast<ALfloat>(
-		soundsVolume_ * referenceDistance_ / clampedDistance
+		soundsVolume_ * sourceVolumes_.at(source) * referenceDistance_ / clampedDistance
 		);
 
 	alSourcef(source, AL_GAIN, gain);
 
 	error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::updateStereoSourceGain : Failed to set gain: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::updateStereoSourceGain : Failed to set gain: " << error << std::endl;
 		return false;
 	}
 
@@ -763,12 +707,12 @@ bool SoundManager::discardSource(ALuint source) {
 
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::discardSource : Failed to delete source: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::discardSource : Failed to delete source: " << error << std::endl;
 		return false;
 	}
 
 	stereoSourcePositions_.erase(source);
+	sourceVolumes_.erase(source);
 
 	auto it = std::find(soundSources_.begin(), soundSources_.end(), source);
 	if (it != soundSources_.end()) {
@@ -781,8 +725,7 @@ bool SoundManager::discardSource(ALuint source) {
 bool SoundManager::reclaimStoppedSources() {
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::reclaimStoppedSources : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::reclaimStoppedSources : Existing OpenAL error: " << error << std::endl;
 		return false;
 	}
 
@@ -792,8 +735,7 @@ bool SoundManager::reclaimStoppedSources() {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::reclaimStoppedSources : Failed to query source: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::reclaimStoppedSources : Failed to query source: " << error << std::endl;
 			return false;
 		}
 
@@ -807,12 +749,12 @@ bool SoundManager::reclaimStoppedSources() {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::reclaimStoppedSources : Failed to delete source: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::reclaimStoppedSources : Failed to delete source: " << error << std::endl;
 			return false;
 		}
 
 		stereoSourcePositions_.erase(source);
+		sourceVolumes_.erase(source);
 		it = soundSources_.erase(it);
 	}
 
@@ -822,15 +764,13 @@ bool SoundManager::reclaimStoppedSources() {
 void SoundManager::clear() {
 	ALenum error = alGetError();
 	if (error != AL_NO_ERROR) {
-		std::cerr << "SoundManager::clear : Existing OpenAL error: "
-			<< error << std::endl;
+		std::cerr << "SoundManager::clear : Existing OpenAL error: " << error << std::endl;
 		return;
 	}
 
 	if (musicSource_ != 0) {
 		if (!discardSource(musicSource_)) {
-			std::cerr << "SoundManager::clear : Cannot clear music source"
-				<< std::endl;
+			std::cerr << "SoundManager::clear : Cannot clear music source" << std::endl;
 			return;
 		}
 		musicSource_ = 0;
@@ -842,19 +782,18 @@ void SoundManager::clear() {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::clear : Failed to delete source: "
-				<< error << std::endl;
+			std::cerr << "SoundManager::clear : Failed to delete source: " << error << std::endl;
 			++it;
 		}
 		else {
 			stereoSourcePositions_.erase(source);
+			sourceVolumes_.erase(source);
 			it = soundSources_.erase(it);
 		}
 	}
 
 	if (!soundSources_.empty()) {
-		std::cerr << "SoundManager::clear : Cannot clear buffers while sources remain"
-			<< std::endl;
+		std::cerr << "SoundManager::clear : Cannot clear buffers while sources remain" << std::endl;
 		return;
 	}
 
@@ -864,8 +803,7 @@ void SoundManager::clear() {
 
 		error = alGetError();
 		if (error != AL_NO_ERROR) {
-			std::cerr << "SoundManager::clear : Failed to delete buffer for "
-				<< it->first << ": " << error << std::endl;
+			std::cerr << "SoundManager::clear : Failed to delete buffer for " << it->first << ": " << error << std::endl;
 			++it;
 		}
 		else {

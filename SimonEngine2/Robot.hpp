@@ -33,6 +33,7 @@ class Robot : public Object {
 		bool isAnimating_;
 
 		float rotationStep_;
+		float footstepElapsed_ = 0.0f;
 };
 
 #endif 

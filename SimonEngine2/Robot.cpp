@@ -6,6 +6,7 @@
 
 #include "Engine.hpp"
 #include "InputManager.hpp"
+#include "SoundManager.hpp"
 
 #include "MaterialRegistry.hpp"
 
@@ -51,6 +52,9 @@ void Robot::onStart() {
     if (pants_ == nullptr) {
         pants_ = MaterialRegistry::getInstance().getOrRegisterMaterial("null", EngineRender::Material());
     }
+
+    SoundManager& soundManager = SoundManager::getInstance();
+    soundManager.loadSound("../Assets/Sounds/Footstep.mp3", "Footstep");
 
     // Body
     addChild(std::make_unique<RectangularPrism>(
@@ -145,6 +149,7 @@ void Robot::onStart() {
 
 void Robot::update() {
     const InputManager& input = InputManager::getInstance();
+    Engine& engine = Engine::getInstance();
 
     if (input.isPressed('a')) {
         toggleAnimation();
@@ -152,11 +157,18 @@ void Robot::update() {
 
     if (isAnimating_) {
         constexpr float cyclesPerSecond = 1.5f;
+        constexpr float footstepInterval = 1.0f;
         const float maxSwing = EngineMath::degreesToRadians(45.0f);
         const float maxBend = EngineMath::degreesToRadians(45.0f);
 
-        const float phase = Engine::getInstance().getTime() * 2.0f * EngineMath::PI * cyclesPerSecond;
+        const float phase = engine.getTime() * 2.0f * EngineMath::PI * cyclesPerSecond;
         const float swing = std::sin(phase);
+
+        footstepElapsed_ += engine.getDeltaTime();
+        if (footstepElapsed_ >= footstepInterval) {
+            footstepElapsed_ = std::fmod(footstepElapsed_, footstepInterval);
+            SoundManager::getInstance().playStereoSoundAt("Footstep", getWorldTransform().position_);
+        }
 
         const float leftBend = maxBend * (swing > 0.0f ? swing : 0.0f);
         const float rightBend = maxBend * (swing < 0.0f ? -swing : 0.0f);
